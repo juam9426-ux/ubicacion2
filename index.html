@@ -3,531 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Escanear QR y Medir Distancia</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+    <title>Localizador 2</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
             padding: 20px;
+            background-color: #f5f5f5;
         }
-
-        .contenedor {
+        .container {
             background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            padding: 50px;
-            max-width: 500px;
-            width: 100%;
-        }
-
-        h1 {
-            color: #333;
-            text-align: center;
-            margin-bottom: 30px;
-            font-size: 28px;
-        }
-
-        .instrucciones {
-            background: #eef;
-            border-left: 4px solid #667eea;
-            padding: 15px;
+            padding: 20px;
             border-radius: 8px;
-            font-size: 13px;
-            color: #555;
-            margin-bottom: 20px;
-            line-height: 1.8;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
-
-        .boton-grupo {
-            display: flex;
-            gap: 10px;
-            margin: 30px 0;
-        }
-
         button {
-            flex: 1;
-            padding: 15px;
-            font-size: 16px;
+            background-color: #17a2b8;
+            color: white;
+            padding: 10px 20px;
             border: none;
-            border-radius: 10px;
+            border-radius: 4px;
             cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s ease;
+            font-size: 16px;
         }
-
-        .btn-principal {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+        button:hover {
+            background-color: #138496;
         }
-
-        .btn-principal:hover:not(:disabled) {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-principal:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .btn-detener {
-            background: #ff6b6b;
-            color: white;
-        }
-
-        .btn-detener:hover {
-            background: #ee5a52;
-            transform: translateY(-3px);
-        }
-
-        .estado {
-            background: #f9f9f9;
-            border: 2px solid #667eea;
-            border-radius: 10px;
-            padding: 20px;
-            margin: 20px 0;
-            text-align: center;
-            display: none;
-        }
-
-        .estado.mostrar {
-            display: block;
-        }
-
-        .estado.exito {
-            border-color: #4a4;
-            background: #f0fff0;
-        }
-
-        .estado.error {
-            border-color: #f44;
-            background: #fff0f0;
-        }
-
-        .estado.cargando {
-            border-color: #667eea;
-        }
-
-        .spinner {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #667eea;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-right: 10px;
-            vertical-align: middle;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        #video {
-            width: 100%;
-            max-width: 400px;
-            border-radius: 15px;
-            border: 3px solid #667eea;
-            margin: 20px auto;
-            display: block;
-        }
-
-        .distancia-container {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 15px;
-            padding: 30px;
-            margin: 20px 0;
-            text-align: center;
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
-            display: none;
-        }
-
-        .distancia-container.mostrar {
-            display: block;
-            animation: aparecer 0.5s ease;
-        }
-
-        @keyframes aparecer {
-            from {
-                opacity: 0;
-                transform: scale(0.9);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
-        }
-
-        .label-distancia {
-            font-size: 14px;
-            opacity: 0.9;
-            margin-bottom: 10px;
-        }
-
-        .valor-distancia {
-            font-size: 48px;
-            font-weight: bold;
-            margin: 10px 0;
-        }
-
-        .unidad-distancia {
-            font-size: 18px;
-            opacity: 0.9;
-        }
-
-        .datos-detalle {
-            background: white;
-            color: #333;
-            border-radius: 10px;
-            padding: 20px;
+        .info {
             margin-top: 20px;
+            padding: 15px;
+            background-color: #e7f3ff;
+            border-left: 4px solid #17a2b8;
+            border-radius: 4px;
         }
-
-        .dato-item {
-            margin: 10px 0;
+        .error {
+            background-color: #ffe7e7;
+            border-left-color: #ff0000;
+            color: #cc0000;
+        }
+        .success {
+            background-color: #e7ffe7;
+            border-left-color: #00cc00;
+            color: #006600;
+        }
+        a {
+            display: block;
+            margin-top: 20px;
             padding: 10px;
-            background: #f9f9f9;
-            border-radius: 6px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 13px;
+            background-color: #6c757d;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            text-align: center;
         }
-
-        .dato-label {
-            font-weight: 600;
-            color: #667eea;
+        a:hover {
+            background-color: #5a6268;
         }
-
-        .dato-valor {
-            color: #333;
-            font-family: monospace;
-            word-break: break-all;
-        }
-
-        .estado-activo {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            background: #4a4;
-            border-radius: 50%;
-            animation: parpadeo 1s infinite;
-            margin-right: 8px;
-        }
-
-        @keyframes parpadeo {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        .indicador-precision {
-            background: #fff9e6;
-            border-left: 4px solid #ffa500;
+        .mapa {
+            margin-top: 20px;
             padding: 15px;
-            border-radius: 8px;
-            margin: 15px 0;
-            font-size: 13px;
-            color: #333;
-        }
-
-        .indicador-precision strong {
-            color: #ff9800;
-        }
-
-        .monitoreo-activo {
-            background: #eef;
-            border-left: 4px solid #667eea;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 15px 0;
-            font-size: 13px;
-            color: #555;
-        }
-
-        canvas {
-            display: none;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+            text-align: center;
         }
     </style>
 </head>
 <body>
-    <div class="contenedor">
-        <h1>📸 Escanear QR</h1>
+    <div class="container">
+        <h1>🗺️ Localizador 2</h1>
+        <p>Este archivo recibe la ubicación compartida desde Localizador 1</p>
+        
+        <button onclick="refrescar()">🔄 Refrescar</button>
+        
+        <div id="resultado"></div>
 
-        <div class="instrucciones">
-            <strong>Cómo funciona:</strong><br>
-            1. Haz clic en "Iniciar Cámara"<br>
-            2. Escanea el código QR del otro dispositivo<br>
-            3. Autoriza tu ubicación<br>
-            4. Se calculará automáticamente la distancia
-        </div>
-
-        <div id="estado" class="estado"></div>
-
-        <div class="boton-grupo">
-            <button class="btn-principal" id="btnCamara" onclick="iniciarCamara()">
-                📷 Iniciar Cámara
-            </button>
-            <button class="btn-detener" id="btnDetener" onclick="detenerCamara()" disabled>
-                Detener
-            </button>
-        </div>
-
-        <video id="video" playsinline></video>
-        <canvas id="canvas"></canvas>
-
-        <div id="distanciaContainer" class="distancia-container">
-            <div class="label-distancia">Distancia hasta el otro dispositivo:</div>
-            <div class="valor-distancia" id="valorDistancia">-</div>
-            <div class="unidad-distancia">metros</div>
-            <div class="monitoreo-activo">
-                <span class="estado-activo"></span>Monitoreando en tiempo real
-            </div>
-            <div class="datos-detalle" id="detalles"></div>
-        </div>
-
-        <div id="indicadorPrecision"></div>
+        <div id="mapa" class="mapa"></div>
+        
+        <a href="ubicacion1.html" target="_blank">← Volver a Localizador 1</a>
     </div>
 
     <script>
-        let camaraActiva = false;
-        let intervaloUbicacion = null;
-        let misCoordenadas = null;
-        let coordenadas_otro = null;
-        let stream = null;
+        // Cargar al abrir
+        window.addEventListener('load', function() {
+            mostrarUbicacion();
+        });
 
-        function iniciarCamara() {
-            camaraActiva = true;
-            document.getElementById('btnCamara').disabled = true;
-            document.getElementById('btnDetener').disabled = false;
-            mostrarEstado('<span class="spinner"></span>Iniciando cámara...', 'cargando');
-
-            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-                .then(s => {
-                    stream = s;
-                    document.getElementById('video').srcObject = stream;
-                    document.getElementById('video').onloadedmetadata = () => {
-                        document.getElementById('video').play();
-                        escanearQR();
-                    };
-                })
-                .catch(err => {
-                    mostrarEstado('Error al acceder a la cámara: ' + err.message, 'error');
-                    camaraActiva = false;
-                    document.getElementById('btnCamara').disabled = false;
-                    document.getElementById('btnDetener').disabled = true;
-                });
-        }
-
-        function escanearQR() {
-            const video = document.getElementById('video');
-            const canvas = document.getElementById('canvas');
-            const ctx = canvas.getContext('2d');
-
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-
-            const escanear = () => {
-                if (!camaraActiva) return;
-
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                const code = jsQR(imageData.data, canvas.width, canvas.height);
-
-                if (code) {
-                    procesarQR(code.data);
-                    return; // Detener escaneo una vez encontrado
-                }
-
-                requestAnimationFrame(escanear);
-            };
-
-            escanear();
-        }
-
-        function procesarQR(datos) {
-            try {
-                // Extraer parámetros de la URL
-                const url = new URL(datos, window.location.origin);
-                const lat = parseFloat(url.searchParams.get('lat'));
-                const lon = parseFloat(url.searchParams.get('lon'));
-                const acc = parseInt(url.searchParams.get('acc'));
-
-                if (!lat || !lon) {
-                    mostrarEstado('Código QR inválido', 'error');
-                    return;
-                }
-
-                coordenadas_otro = {
-                    latitud: lat,
-                    longitud: lon,
-                    precision: acc
-                };
-
-                detenerCamara();
-                mostrarEstado('<span class="spinner"></span>Obteniendo tu ubicación...', 'cargando');
-
-                // Obtener ubicación del usuario actual
-                obtenerMiUbicacion();
-            } catch (e) {
-                mostrarEstado('Error al procesar QR: ' + e.message, 'error');
+        // Detectar cambios en localStorage (cuando otro tab la modifica)
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'miUbicacion') {
+                mostrarUbicacion();
             }
-        }
+        });
 
-        function obtenerMiUbicacion() {
-            if (!navigator.geolocation) {
-                mostrarEstado('Tu navegador no soporta geolocalización', 'error');
-                return;
-            }
+        function mostrarUbicacion() {
+            const resultado = document.getElementById('resultado');
+            const datos = localStorage.getItem('miUbicacion');
 
-            const opciones = {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: 0
-            };
+            if (datos) {
+                const ubicacion = JSON.parse(datos);
+                
+                resultado.innerHTML = `
+                    <div class="info success">
+                        <strong>✓ Ubicación recibida:</strong><br>
+                        Latitud: ${ubicacion.latitud.toFixed(4)}°<br>
+                        Longitud: ${ubicacion.longitud.toFixed(4)}°<br>
+                        Precisión: ±${ubicacion.precision.toFixed(0)}m<br>
+                        <small>Origen: ${ubicacion.origen}</small><br>
+                        <small>Actualizado: ${ubicacion.hora}</small>
+                    </div>
+                `;
 
-            const obtener = () => {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        misCoordenadas = position.coords;
-                        calcularDistancia();
-                    },
-                    (error) => {
-                        mostrarEstado('Error: ' + error.message, 'error');
-                    },
-                    opciones
-                );
-            };
-
-            obtener();
-            intervaloUbicacion = setInterval(obtener, 2000);
-        }
-
-        function calcularDistancia() {
-            const latMio = misCoordenadas.latitude;
-            const lonMio = misCoordenadas.longitude;
-            const latOtro = coordenadas_otro.latitud;
-            const lonOtro = coordenadas_otro.longitud;
-
-            const distancia = calcularHaversine(latMio, lonMio, latOtro, lonOtro);
-            mostrarResultado(distancia);
-        }
-
-        function calcularHaversine(lat1, lon1, lat2, lon2) {
-            const R = 6371000; // Radio de la Tierra en metros
-            const dLat = (lat2 - lat1) * Math.PI / 180;
-            const dLon = (lon2 - lon1) * Math.PI / 180;
-            const a = 
-                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                Math.sin(dLon / 2) * Math.sin(dLon / 2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-            return R * c;
-        }
-
-        function mostrarResultado(distancia) {
-            const estado = document.getElementById('estado');
-            estado.classList.remove('cargando', 'error');
-            estado.classList.add('mostrar', 'exito');
-            estado.innerHTML = `<span class="estado-activo"></span>✓ Distancia calculada`;
-
-            const distanciaContainer = document.getElementById('distanciaContainer');
-            distanciaContainer.classList.add('mostrar');
-
-            let valorDistancia;
-            if (distancia < 1000) {
-                valorDistancia = Math.round(distancia) + ' m';
+                // Mostrar un "mapa" simple
+                mostrarMapaSimple(ubicacion.latitud, ubicacion.longitud);
             } else {
-                valorDistancia = (distancia / 1000).toFixed(2) + ' km';
+                resultado.innerHTML = `
+                    <div class="info error">
+                        ❌ No hay ubicación compartida aún.<br>
+                        <small>Abre Localizador 1 en otra pestaña y obtén tu ubicación primero.</small>
+                    </div>
+                `;
+                document.getElementById('mapa').innerHTML = '';
             }
+        }
 
-            document.getElementById('valorDistancia').textContent = valorDistancia;
-
-            // Mostrar detalles
-            let detalles = `
-                <h4 style="color: #333; margin-bottom: 15px;">📍 Mi Ubicación:</h4>
-                <div class="dato-item">
-                    <span class="dato-label">Latitud:</span>
-                    <span class="dato-valor">${misCoordenadas.latitude.toFixed(8)}</span>
-                </div>
-                <div class="dato-item">
-                    <span class="dato-label">Longitud:</span>
-                    <span class="dato-valor">${misCoordenadas.longitude.toFixed(8)}</span>
-                </div>
-                <div class="dato-item">
-                    <span class="dato-label">Precisión:</span>
-                    <span class="dato-valor">±${Math.round(misCoordenadas.accuracy)} m</span>
-                </div>
-
-                <h4 style="color: #333; margin-top: 20px; margin-bottom: 15px;">📍 Ubicación del otro:</h4>
-                <div class="dato-item">
-                    <span class="dato-label">Latitud:</span>
-                    <span class="dato-valor">${coordenadas_otro.latitud.toFixed(8)}</span>
-                </div>
-                <div class="dato-item">
-                    <span class="dato-label">Longitud:</span>
-                    <span class="dato-valor">${coordenadas_otro.longitud.toFixed(8)}</span>
-                </div>
-                <div class="dato-item">
-                    <span class="dato-label">Precisión:</span>
-                    <span class="dato-valor">±${coordenadas_otro.precision} m</span>
-                </div>
-
-                <h4 style="color: #333; margin-top: 20px; margin-bottom: 15px;">📊 Estadísticas:</h4>
-                <div class="dato-item">
-                    <span class="dato-label">Distancia exacta:</span>
-                    <span class="dato-valor">${distancia.toFixed(2)} m</span>
-                </div>
-                <div class="dato-item">
-                    <span class="dato-label">Última actualización:</span>
-                    <span class="dato-valor">${new Date().toLocaleTimeString('es-ES')}</span>
-                </div>
-            `;
-
-            document.getElementById('detalles').innerHTML = detalles;
-
-            const precision = Math.max(misCoordenadas.accuracy, coordenadas_otro.precision);
-            const indicador = document.getElementById('indicadorPrecision');
-            indicador.innerHTML = `
-                <div class="indicador-precision">
-                    <strong>⚠️ Precisión: ±${Math.round(precision)} metros</strong><br>
-                    La distancia puede variar dentro de este rango debido a la precisión del GPS.
-                </div>
+        function mostrarMapaSimple(lat, lon) {
+            const mapa = document.getElementById('mapa');
+            const urlGoogle = `https://www.google.com/maps?q=${lat},${lon}`;
+            
+            mapa.innerHTML = `
+                <p><strong>Ubicación en Google Maps:</strong></p>
+                <a href="${urlGoogle}" target="_blank" style="background-color: #4CAF50; display: inline-block; width: auto;">
+                    📍 Ver en Google Maps
+                </a>
+                <p><small>Coordenadas: ${lat.toFixed(4)}, ${lon.toFixed(4)}</small></p>
             `;
         }
 
-        function mostrarEstado(mensaje, tipo) {
-            const estado = document.getElementById('estado');
-            estado.innerHTML = mensaje;
-            estado.className = 'estado mostrar ' + tipo;
-        }
-
-        function detenerCamara() {
-            camaraActiva = false;
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
-            }
-            document.getElementById('video').style.display = 'none';
-            document.getElementById('btnCamara').disabled = false;
-            document.getElementById('btnDetener').disabled = true;
-
-            if (intervaloUbicacion) {
-                clearInterval(intervaloUbicacion);
-                intervaloUbicacion = null;
-            }
+        function refrescar() {
+            mostrarUbicacion();
         }
     </script>
 </body>

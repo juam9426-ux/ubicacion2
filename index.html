@@ -107,6 +107,11 @@
             box-shadow: 0 0 10px rgba(245, 87, 108, 0.2);
         }
         
+        input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+        
         button {
             width: 100%;
             padding: 14px;
@@ -124,7 +129,7 @@
             color: white;
         }
         
-        .btn-primary:hover {
+        .btn-primary:hover:not(:disabled) {
             transform: translateY(-2px);
             box-shadow: 0 10px 25px rgba(245, 87, 108, 0.4);
         }
@@ -132,7 +137,6 @@
         .btn-primary:disabled {
             opacity: 0.6;
             cursor: not-allowed;
-            transform: none;
         }
         
         .btn-secondary {
@@ -140,7 +144,7 @@
             color: #333;
         }
         
-        .btn-secondary:hover {
+        .btn-secondary:hover:not(:disabled) {
             background: #e0e0e0;
         }
         
@@ -205,14 +209,35 @@
             display: block;
         }
 
-        .section-title {
-            color: #333;
-            font-weight: 600;
-            margin-top: 20px;
+        .connecting-status {
+            background: #fff9c4;
+            border-left: 4px solid #fdd835;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #f57f17;
             margin-bottom: 15px;
-            font-size: 14px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
+            display: none;
+        }
+
+        .connecting-status.active {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #f57f17;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
         }
     </style>
 </head>
@@ -224,13 +249,20 @@
         <div class="status-box">
             <div class="status">
                 <div class="status-dot" id="statusDot"></div>
-                <span id="statusText">Desconectado</span>
+                <span id="statusText">Desconectado del servidor</span>
             </div>
         </div>
         
         <div class="info-box">
             Pídele a alguien que abra el otro HTML, haga clic en "Conectar" y te comparta el código que aparezca.
         </div>
+
+        <div class="connecting-status" id="connectingStatus">
+            <div class="spinner"></div>
+            <span>Conectando a la sala...</span>
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
         
         <div class="input-group">
             <label for="codeInput">Código de Conexión:</label>
@@ -246,65 +278,54 @@
         <button class="btn-primary" id="connectBtn" onclick="conectarConCodigo()">🔗 Conectar</button>
         <button class="btn-secondary" id="disconnectBtn" onclick="desconectar()" style="display: none;">❌ Desconectar</button>
         
-        <div class="error-box" id="errorBox"></div>
         <div class="connection-info" id="connectionInfo">✓ ¡Conectado! Viendo la cámara del otro dispositivo.</div>
         
         <div class="video-container" id="videoContainer">
             <video id="remoteVideo" autoplay playsinline></video>
         </div>
-
-        <div class="section-title">Estado de Conexión</div>
-        <div id="debugInfo" style="background: #f5f5f5; padding: 15px; border-radius: 8px; font-size: 12px; color: #666; font-family: monospace; display: none; max-height: 150px; overflow-y: auto;"></div>
     </div>
 
     <script>
+        let ws = null;
         let peerConnection = null;
         let connectionCode = null;
-        let listeners = [];
-        let debugEnabled = true;
 
-        class SignalingServer {
-            static getRoom(code) {
-                const data = localStorage.getItem(`room_${code}`);
-                return data ? JSON.parse(data) : null;
-            }
+        // Conectar al servidor WebSocket
+        function conectarAlServidor() {
+            return new Promise((resolve, reject) => {
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${protocol}//${window.location.host}`;
+                
+                ws = new WebSocket(wsUrl);
 
-            static updateRoom(code, updates) {
-                const room = this.getRoom(code);
-                if (room) {
-                    Object.assign(room, updates);
-                    localStorage.setItem(`room_${code}`, JSON.stringify(room));
-                }
-            }
+                ws.onopen = () => {
+                    console.log('Conectado al servidor WebSocket');
+                    actualizarEstado('conectado-servidor', 'Conectado al servidor');
+                    resolve();
+                };
 
-            static addCandidate(code, candidate, isCaller) {
-                const room = this.getRoom(code);
-                if (room) {
-                    if (!room.candidates) room.candidates = [];
-                    room.candidates.push({
-                        candidate: candidate,
-                        isCaller: isCaller
-                    });
-                    localStorage.setItem(`room_${code}`, JSON.stringify(room));
-                }
-            }
+                ws.onmessage = (event) => {
+                    const message = JSON.parse(event.data);
+                    procesarMensaje(message);
+                };
 
-            static pollUpdates(code, callback, interval = 500) {
-                const listener = setInterval(() => {
-                    const room = this.getRoom(code);
-                    if (room) callback(room);
-                }, interval);
-                return listener;
-            }
-        }
+                ws.onerror = (error) => {
+                    console.error('Error WebSocket:', error);
+                    mostrarError('Error de conexión al servidor');
+                    reject(error);
+                };
 
-        function log(mensaje) {
-            if (debugEnabled) {
-                const debugInfo = document.getElementById('debugInfo');
-                debugInfo.innerHTML += new Date().toLocaleTimeString() + ': ' + mensaje + '<br>';
-                debugInfo.scrollTop = debugInfo.scrollHeight;
-            }
-            console.log(mensaje);
+                ws.onclose = () => {
+                    console.log('Desconectado del servidor');
+                    actualizarEstado('desconectado', 'Desconectado del servidor');
+                };
+
+                setTimeout(() => {
+                    if (ws.readyState !== WebSocket.OPEN) {
+                        reject(new Error('Timeout conectando al servidor'));
+                    }
+                }, 5000);
+            });
         }
 
         async function conectarConCodigo() {
@@ -318,43 +339,32 @@
             connectionCode = codigo;
             ocultarError();
             
-            log('Buscando sala: ' + codigo);
-            
             try {
-                const room = SignalingServer.getRoom(codigo);
-                if (!room) {
-                    mostrarError('❌ Código no encontrado. Asegúrate de que es correcto.');
-                    log('Sala no existe: ' + codigo);
-                    return;
+                // Conectar al servidor si no está conectado
+                if (!ws || ws.readyState !== WebSocket.OPEN) {
+                    await conectarAlServidor();
                 }
 
-                log('✓ Sala encontrada');
-
-                // Crear conexión peer
-                crearPeerConnection();
-
-                // Crear oferta (el que se conecta es el que hace la oferta)
-                const offer = await peerConnection.createOffer();
-                await peerConnection.setLocalDescription(offer);
-                
-                log('Oferta creada');
-
-                // Enviar oferta
-                SignalingServer.updateRoom(codigo, {
-                    answer: offer.sdp,
-                    candidates: []
-                });
-
-                // Iniciar polling para recibir la respuesta
-                iniciarPolling(codigo);
-
+                document.getElementById('connectingStatus').classList.add('active');
                 actualizarEstado('conectando', 'Conectando...');
                 document.getElementById('codeInput').disabled = true;
                 document.getElementById('connectBtn').disabled = true;
 
+                // Crear conexión peer
+                crearPeerConnection();
+
+                // Enviar solicitud para unirse a la sala
+                ws.send(JSON.stringify({
+                    type: 'JOIN_ROOM',
+                    code: codigo
+                }));
+
             } catch (error) {
                 mostrarError('Error: ' + error.message);
-                log('Error: ' + error.message);
+                console.error(error);
+                document.getElementById('connectingStatus').classList.remove('active');
+                document.getElementById('codeInput').disabled = false;
+                document.getElementById('connectBtn').disabled = false;
             }
         }
 
@@ -368,100 +378,119 @@
             peerConnection = new RTCPeerConnection(config);
 
             peerConnection.ontrack = (event) => {
-                log('📹 Stream remoto recibido');
+                console.log('📹 Stream remoto recibido');
                 const remoteVideo = document.getElementById('remoteVideo');
                 remoteVideo.srcObject = event.streams[0];
                 document.getElementById('videoContainer').classList.add('active');
+                document.getElementById('connectingStatus').classList.remove('active');
                 actualizarEstado('conectado', '✓ Conectado');
+                ocultarError();
             };
 
             peerConnection.onicecandidate = (event) => {
                 if (event.candidate) {
-                    log('ICE Candidate enviado');
-                    SignalingServer.addCandidate(
-                        connectionCode,
-                        JSON.stringify(event.candidate.toJSON()),
-                        false
-                    );
+                    ws.send(JSON.stringify({
+                        type: 'ICE_CANDIDATE',
+                        candidate: event.candidate.candidate,
+                        sdpMLineIndex: event.candidate.sdpMLineIndex,
+                        sdpMid: event.candidate.sdpMid
+                    }));
                 }
             };
 
             peerConnection.onconnectionstatechange = () => {
-                log('Estado conexión: ' + peerConnection.connectionState);
+                console.log('Estado conexión:', peerConnection.connectionState);
                 
                 if (peerConnection.connectionState === 'failed') {
                     mostrarError('❌ Error de conexión. Intenta nuevamente.');
+                    document.getElementById('connectingStatus').classList.remove('active');
                 }
                 if (peerConnection.connectionState === 'connected') {
-                    log('✓ P2P Conectado');
+                    console.log('✓ P2P Conectado');
                 }
             };
 
             peerConnection.oniceconnectionstatechange = () => {
-                log('Estado ICE: ' + peerConnection.iceConnectionState);
+                console.log('Estado ICE:', peerConnection.iceConnectionState);
             };
         }
 
-        async function iniciarPolling(codigo) {
-            let intentos = 0;
-            const maxIntentos = 60; // 30 segundos con intervalo de 500ms
+        function procesarMensaje(message) {
+            console.log('Mensaje del servidor:', message.type);
 
-            const listener = setInterval(async () => {
-                intentos++;
-                const room = SignalingServer.getRoom(codigo);
-
-                if (room && room.offer) {
-                    log('✓ Oferta del servidor recibida');
-                    clearInterval(listener);
-
-                    try {
-                        const remoteDesc = new RTCSessionDescription({
-                            type: 'offer',
-                            sdp: room.offer
-                        });
-
-                        await peerConnection.setRemoteDescription(remoteDesc);
-                        log('Remote description establecido');
-
-                        // Agregar candidatos
-                        if (room.candidates) {
-                            for (let c of room.candidates) {
-                                if (c.isCaller) { // Solo candidatos del que comparte
-                                    try {
-                                        await peerConnection.addIceCandidate(
-                                            new RTCIceCandidate(JSON.parse(c.candidate))
-                                        );
-                                        log('ICE Candidate agregado');
-                                    } catch (e) {
-                                        log('Error agregando candidato: ' + e.message);
-                                    }
-                                }
-                            }
-                        }
-
-                        // Crear respuesta
-                        const answer = await peerConnection.createAnswer();
-                        await peerConnection.setLocalDescription(answer);
-                        log('Respuesta creada');
-
-                        // Enviar respuesta
-                        SignalingServer.updateRoom(codigo, {
-                            answer: answer.sdp
-                        });
-
-                    } catch (error) {
-                        mostrarError('Error estableciendo conexión: ' + error.message);
-                        log('Error: ' + error.message);
+            switch (message.type) {
+                case 'JOINED_ROOM':
+                    if (message.success) {
+                        console.log('✓ Unido a la sala');
                     }
-                } else if (intentos >= maxIntentos) {
-                    clearInterval(listener);
-                    mostrarError('❌ Tiempo de espera agotado. El código podría ser incorrecto.');
+                    break;
+
+                case 'OFFER':
+                    procesarOferta(message.sdp);
+                    break;
+
+                case 'ICE_CANDIDATE':
+                    procesarCandidato(message);
+                    break;
+
+                case 'HOST_LEFT':
+                    mostrarError('❌ El anfitrión desconectó la transmisión');
+                    desconectar();
+                    break;
+
+                case 'ERROR':
+                    mostrarError('❌ ' + message.message);
+                    document.getElementById('connectingStatus').classList.remove('active');
                     document.getElementById('codeInput').disabled = false;
                     document.getElementById('connectBtn').disabled = false;
-                }
-            }, 500);
+                    break;
+            }
+        }
 
-            listeners.push(listener);
+        async function procesarOferta(sdp) {
+            try {
+                if (!peerConnection) {
+                    crearPeerConnection();
+                }
+
+                const remoteDesc = new RTCSessionDescription({
+                    type: 'offer',
+                    sdp: sdp
+                });
+
+                await peerConnection.setRemoteDescription(remoteDesc);
+                console.log('Remote description establecido');
+
+                // Crear respuesta
+                const answer = await peerConnection.createAnswer();
+                await peerConnection.setLocalDescription(answer);
+                console.log('Respuesta creada');
+
+                // Enviar respuesta
+                ws.send(JSON.stringify({
+                    type: 'ANSWER',
+                    sdp: answer.sdp
+                }));
+
+            } catch (error) {
+                mostrarError('Error estableciendo conexión: ' + error.message);
+                console.error(error);
+                document.getElementById('connectingStatus').classList.remove('active');
+            }
+        }
+
+        async function procesarCandidato(message) {
+            if (!peerConnection) return;
+
+            try {
+                await peerConnection.addIceCandidate(new RTCIceCandidate({
+                    candidate: message.candidate,
+                    sdpMLineIndex: message.sdpMLineIndex,
+                    sdpMid: message.sdpMid
+                }));
+            } catch (error) {
+                console.error('Error agregando candidato:', error);
+            }
         }
 
         function desconectar() {
@@ -470,39 +499,40 @@
                 peerConnection = null;
             }
 
-            listeners.forEach(listener => clearInterval(listener));
-            listeners = [];
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'LEAVE_ROOM'
+                }));
+            }
 
             document.getElementById('videoContainer').classList.remove('active');
             document.getElementById('connectionInfo').classList.remove('active');
+            document.getElementById('connectingStatus').classList.remove('active');
             document.getElementById('codeInput').disabled = false;
             document.getElementById('connectBtn').style.display = 'block';
             document.getElementById('disconnectBtn').style.display = 'none';
             document.getElementById('connectBtn').disabled = false;
             document.getElementById('codeInput').value = '';
             
-            actualizarEstado('desconectado', 'Desconectado');
-            log('Desconectado');
+            actualizarEstado('conectado-servidor', 'Listo para conectar');
+            ocultarError();
         }
 
         function actualizarEstado(estado, texto) {
             const dot = document.getElementById('statusDot');
             const text = document.getElementById('statusText');
 
-            if (estado === 'conectado') {
+            if (estado === 'conectado' || estado === 'conectado-servidor' || estado === 'conectando') {
                 dot.classList.add('active');
-                text.textContent = texto;
+            } else {
+                dot.classList.remove('active');
+            }
+            text.textContent = texto;
+
+            if (estado === 'conectado') {
                 document.getElementById('connectionInfo').classList.add('active');
                 document.getElementById('connectBtn').style.display = 'none';
                 document.getElementById('disconnectBtn').style.display = 'block';
-                ocultarError();
-            } else if (estado === 'conectando') {
-                dot.classList.add('active');
-                text.textContent = texto;
-            } else {
-                dot.classList.remove('active');
-                text.textContent = texto;
-                document.getElementById('connectionInfo').classList.remove('active');
             }
         }
 
@@ -531,7 +561,21 @@
             }
         });
 
-        log('Página cargada');
+        // Conectar al servidor al cargar
+        window.addEventListener('load', () => {
+            conectarAlServidor().catch(error => {
+                mostrarError('No se puede conectar al servidor. ¿Está corriendo?');
+                console.error(error);
+            });
+        });
+
+        // Limpiar al cerrar
+        window.addEventListener('beforeunload', () => {
+            if (peerConnection) {
+                peerConnection.close();
+            }
+            if (ws) ws.close();
+        });
     </script>
 </body>
 </html>

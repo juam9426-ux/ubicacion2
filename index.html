@@ -3,532 +3,535 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cámara en Tiempo Real</title>
+    <title>Ver Cámara Compartida</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-
+        
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
             padding: 20px;
         }
-
+        
         .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
             width: 100%;
-            max-width: 800px;
         }
-
-        .header {
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            color: #999;
             text-align: center;
             margin-bottom: 30px;
-            color: white;
-        }
-
-        .header h1 {
-            font-size: 32px;
-            margin-bottom: 10px;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-        }
-
-        .header p {
-            font-size: 16px;
-            opacity: 0.9;
-        }
-
-        .camera-wrapper {
-            position: relative;
-            background: #000;
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-            aspect-ratio: 4 / 3;
-            max-height: 600px;
-        }
-
-        #video {
-            width: 100%;
-            height: 100%;
-            display: block;
-            transform: scaleX(-1);
-            object-fit: cover;
-        }
-
-        .overlay-info {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(0, 0, 0, 0.6);
-            color: white;
-            padding: 15px 25px;
-            border-radius: 10px;
             font-size: 14px;
-            backdrop-filter: blur(10px);
+        }
+        
+        .status-box {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid #f5576c;
+        }
+        
+        .status {
             display: flex;
             align-items: center;
             gap: 10px;
+            font-size: 14px;
+            color: #666;
         }
-
-        .status-indicator {
+        
+        .status-dot {
             width: 12px;
             height: 12px;
-            background: #10b981;
             border-radius: 50%;
+            background: #ccc;
+        }
+        
+        .status-dot.active {
+            background: #4caf50;
             animation: pulse 2s infinite;
         }
-
+        
         @keyframes pulse {
-            0%, 100% {
-                opacity: 1;
-                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-            }
-            50% {
-                opacity: 0.8;
-                box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
-            }
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
         }
-
-        .timestamp {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            background: rgba(0, 0, 0, 0.6);
-            color: white;
-            padding: 10px 20px;
-            border-radius: 8px;
-            font-family: 'Courier New', monospace;
-            font-size: 13px;
-            backdrop-filter: blur(10px);
-        }
-
-        .controls {
-            display: flex;
-            gap: 15px;
-            margin-top: 30px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        button {
-            padding: 14px 35px;
-            font-size: 16px;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            color: white;
-            min-width: 150px;
-        }
-
-        #stopButton {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        }
-
-        #stopButton:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4);
-        }
-
-        #captureButton {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        }
-
-        #captureButton:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
-        }
-
-        #downloadButton {
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-        }
-
-        #downloadButton:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
-        }
-
-        .info-panel {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 15px;
-            padding: 25px;
-            margin-top: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-        }
-
-        .info-panel h2 {
-            color: #1e3c72;
-            margin-bottom: 15px;
-            font-size: 18px;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
+        
+        .input-group {
             margin-bottom: 20px;
         }
-
-        .info-item {
-            background: #f0f9ff;
-            padding: 15px;
-            border-radius: 10px;
-            border-left: 4px solid #3b82f6;
-        }
-
-        .info-item strong {
-            color: #1e3c72;
+        
+        label {
             display: block;
-            margin-bottom: 5px;
-        }
-
-        .info-item span {
-            color: #0c4a6e;
-            font-family: 'Courier New', monospace;
-            font-size: 14px;
-        }
-
-        .features-list {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 15px;
-        }
-
-        .feature {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-        }
-
-        .feature-icon {
-            color: #10b981;
-            font-size: 20px;
-            flex-shrink: 0;
-        }
-
-        .feature-text {
             color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
             font-size: 14px;
         }
-
-        .status-message {
-            padding: 15px;
+        
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
             border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            letter-spacing: 2px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #f5576c;
+            box-shadow: 0 0 10px rgba(245, 87, 108, 0.2);
+        }
+        
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(245, 87, 108, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .video-container {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #000;
+            border-radius: 12px;
             margin-top: 20px;
             display: none;
-            font-weight: 500;
-            text-align: center;
+            overflow: hidden;
+            position: relative;
         }
-
-        .status-message.success {
-            background: #d1fae5;
-            color: #065f46;
+        
+        .video-container.active {
             display: block;
         }
-
-        .status-message.error {
-            background: #fee2e2;
-            color: #991b1b;
-            display: block;
-        }
-
-        .canvas-container {
-            display: none;
-            margin-top: 30px;
-        }
-
-        #canvas {
+        
+        #remoteVideo {
             width: 100%;
-            max-width: 400px;
-            height: auto;
-            border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            margin: 0 auto;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #1976D2;
+            margin-bottom: 20px;
+        }
+        
+        .error-box {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #c62828;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .error-box.active {
+            display: block;
+        }
+        
+        .connection-info {
+            background: #c8e6c9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #2e7d32;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .connection-info.active {
             display: block;
         }
 
-        .resolution-display {
-            color: white;
-            font-size: 12px;
-            opacity: 0.8;
-            margin-top: 5px;
-        }
-
-        @media (max-width: 768px) {
-            .header h1 {
-                font-size: 24px;
-            }
-
-            .overlay-info {
-                top: 15px;
-                left: 15px;
-                padding: 12px 18px;
-                font-size: 12px;
-            }
-
-            .timestamp {
-                bottom: 15px;
-                right: 15px;
-                padding: 8px 15px;
-                font-size: 11px;
-            }
-
-            button {
-                min-width: 120px;
-                padding: 12px 25px;
-                font-size: 14px;
-            }
-
-            .info-panel {
-                padding: 15px;
-            }
-
-            .info-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .header h1 {
-                font-size: 20px;
-            }
-
-            .controls {
-                gap: 10px;
-            }
-
-            button {
-                min-width: 100px;
-                padding: 10px 15px;
-                font-size: 13px;
-            }
+        .section-title {
+            color: #333;
+            font-weight: 600;
+            margin-top: 20px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header">
-            <h1>📹 Transmisión en Vivo</h1>
-            <p>Cámara conectada y funcionando en tiempo real</p>
-        </div>
-
-        <div class="camera-wrapper">
-            <video id="video" autoplay playsinline></video>
-            <div class="overlay-info">
-                <div class="status-indicator"></div>
-                <span>EN VIVO</span>
-            </div>
-            <div class="timestamp" id="timestamp">00:00:00</div>
-        </div>
-
-        <div class="controls">
-            <button id="captureButton">📸 Capturar Foto</button>
-            <button id="downloadButton" style="display: none;">💾 Descargar Foto</button>
-            <button id="stopButton">⏹️ Detener Cámara</button>
-        </div>
-
-        <div id="statusMessage" class="status-message"></div>
-
-        <div id="canvasContainer" class="canvas-container">
-            <canvas id="canvas"></canvas>
-        </div>
-
-        <div class="info-panel">
-            <h2>📊 Información de la Transmisión</h2>
-            <div class="info-grid">
-                <div class="info-item">
-                    <strong>Estado:</strong>
-                    <span id="statusInfo">Conectando...</span>
-                </div>
-                <div class="info-item">
-                    <strong>Resolución:</strong>
-                    <span id="resolutionInfo">Detectando...</span>
-                </div>
-                <div class="info-item">
-                    <strong>Tiempo Transcurrido:</strong>
-                    <span id="elapsedInfo">00:00:00</span>
-                </div>
-                <div class="info-item">
-                    <strong>Dispositivo:</strong>
-                    <span id="deviceInfo">Cargando...</span>
-                </div>
-            </div>
-
-            <h2 style="margin-top: 20px;">✨ Características</h2>
-            <div class="features-list">
-                <div class="feature">
-                    <div class="feature-icon">✓</div>
-                    <div class="feature-text">Transmisión en vivo</div>
-                </div>
-                <div class="feature">
-                    <div class="feature-icon">✓</div>
-                    <div class="feature-text">Captura de fotos</div>
-                </div>
-                <div class="feature">
-                    <div class="feature-icon">✓</div>
-                    <div class="feature-text">Descarga de imágenes</div>
-                </div>
-                <div class="feature">
-                    <div class="feature-icon">✓</div>
-                    <div class="feature-text">Reloj en vivo</div>
-                </div>
-                <div class="feature">
-                    <div class="feature-icon">✓</div>
-                    <div class="feature-text">Compatible móvil</div>
-                </div>
-                <div class="feature">
-                    <div class="feature-icon">✓</div>
-                    <div class="feature-text">Alta resolución</div>
-                </div>
+        <h1>📹 Ver Cámara Compartida</h1>
+        <p class="subtitle">Conecta con un dispositivo que comparta su cámara</p>
+        
+        <div class="status-box">
+            <div class="status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Desconectado</span>
             </div>
         </div>
+        
+        <div class="info-box">
+            Pídele a alguien que abra el otro HTML, haga clic en "Conectar" y te comparta el código que aparezca.
+        </div>
+        
+        <div class="input-group">
+            <label for="codeInput">Código de Conexión:</label>
+            <input 
+                type="text" 
+                id="codeInput" 
+                placeholder="123456" 
+                maxlength="6"
+                inputmode="numeric"
+            >
+        </div>
+        
+        <button class="btn-primary" id="connectBtn" onclick="conectarConCodigo()">🔗 Conectar</button>
+        <button class="btn-secondary" id="disconnectBtn" onclick="desconectar()" style="display: none;">❌ Desconectar</button>
+        
+        <div class="error-box" id="errorBox"></div>
+        <div class="connection-info" id="connectionInfo">✓ ¡Conectado! Viendo la cámara del otro dispositivo.</div>
+        
+        <div class="video-container" id="videoContainer">
+            <video id="remoteVideo" autoplay playsinline></video>
+        </div>
+
+        <div class="section-title">Estado de Conexión</div>
+        <div id="debugInfo" style="background: #f5f5f5; padding: 15px; border-radius: 8px; font-size: 12px; color: #666; font-family: monospace; display: none; max-height: 150px; overflow-y: auto;"></div>
     </div>
 
     <script>
-        const video = document.getElementById('video');
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        const captureButton = document.getElementById('captureButton');
-        const downloadButton = document.getElementById('downloadButton');
-        const stopButton = document.getElementById('stopButton');
-        const statusMessage = document.getElementById('statusMessage');
-        const canvasContainer = document.getElementById('canvasContainer');
-        const timestampDiv = document.getElementById('timestamp');
-        
-        let stream = null;
-        let capturedImage = null;
-        let startTime = null;
-        let elapsedSeconds = 0;
+        let peerConnection = null;
+        let connectionCode = null;
+        let listeners = [];
+        let debugEnabled = true;
 
-        // Elementos de información
-        const statusInfo = document.getElementById('statusInfo');
-        const resolutionInfo = document.getElementById('resolutionInfo');
-        const elapsedInfo = document.getElementById('elapsedInfo');
-        const deviceInfo = document.getElementById('deviceInfo');
+        class SignalingServer {
+            static getRoom(code) {
+                const data = localStorage.getItem(`room_${code}`);
+                return data ? JSON.parse(data) : null;
+            }
 
-        // Función para mostrar estado
-        function showStatus(message, type) {
-            statusMessage.textContent = message;
-            statusMessage.className = `status-message ${type}`;
-            setTimeout(() => {
-                statusMessage.className = 'status-message';
-            }, 5000);
-        }
-
-        // Inicializar cámara al cargar la página
-        window.addEventListener('load', initCamera);
-
-        // Inicializar cámara
-        async function initCamera() {
-            try {
-                stream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: 'user',
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    },
-                    audio: false
-                });
-
-                video.srcObject = stream;
-                startTime = Date.now();
-                statusInfo.textContent = '✓ Conectado';
-                statusInfo.style.color = '#065f46';
-                deviceInfo.textContent = 'Cámara web del dispositivo';
-
-                // Esperar a que el video se cargue para obtener la resolución
-                video.onloadedmetadata = () => {
-                    const width = video.videoWidth;
-                    const height = video.videoHeight;
-                    resolutionInfo.textContent = `${width}x${height}px`;
-                    canvas.width = width;
-                    canvas.height = height;
-                };
-
-                showStatus('✓ Cámara iniciada correctamente', 'success');
-                updateTimers();
-            } catch (error) {
-                statusInfo.textContent = '✗ Error de conexión';
-                statusInfo.style.color = '#991b1b';
-                
-                if (error.name === 'NotAllowedError') {
-                    showStatus('⚠ Permiso denegado. Por favor, recarga la página y permite el acceso a la cámara.', 'error');
-                } else if (error.name === 'NotFoundError') {
-                    showStatus('⚠ No se encontró ninguna cámara en tu dispositivo.', 'error');
-                } else if (error.name === 'NotReadableError') {
-                    showStatus('⚠ La cámara está siendo usada por otra aplicación.', 'error');
-                } else {
-                    showStatus(`⚠ Error: ${error.message}`, 'error');
+            static updateRoom(code, updates) {
+                const room = this.getRoom(code);
+                if (room) {
+                    Object.assign(room, updates);
+                    localStorage.setItem(`room_${code}`, JSON.stringify(room));
                 }
             }
+
+            static addCandidate(code, candidate, isCaller) {
+                const room = this.getRoom(code);
+                if (room) {
+                    if (!room.candidates) room.candidates = [];
+                    room.candidates.push({
+                        candidate: candidate,
+                        isCaller: isCaller
+                    });
+                    localStorage.setItem(`room_${code}`, JSON.stringify(room));
+                }
+            }
+
+            static pollUpdates(code, callback, interval = 500) {
+                const listener = setInterval(() => {
+                    const room = this.getRoom(code);
+                    if (room) callback(room);
+                }, interval);
+                return listener;
+            }
         }
 
-        // Actualizar reloj y tiempo transcurrido
-        function updateTimers() {
-            // Actualizar timestamp
-            const now = new Date();
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            const seconds = String(now.getSeconds()).padStart(2, '0');
-            timestampDiv.textContent = `${hours}:${minutes}:${seconds}`;
-
-            // Actualizar tiempo transcurrido
-            if (startTime) {
-                const elapsed = Math.floor((Date.now() - startTime) / 1000);
-                const h = Math.floor(elapsed / 3600);
-                const m = Math.floor((elapsed % 3600) / 60);
-                const s = elapsed % 60;
-                elapsedInfo.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        function log(mensaje) {
+            if (debugEnabled) {
+                const debugInfo = document.getElementById('debugInfo');
+                debugInfo.innerHTML += new Date().toLocaleTimeString() + ': ' + mensaje + '<br>';
+                debugInfo.scrollTop = debugInfo.scrollHeight;
             }
-
-            requestAnimationFrame(updateTimers);
+            console.log(mensaje);
         }
 
-        // Capturar foto
-        captureButton.addEventListener('click', () => {
-            if (video.readyState === video.HAVE_ENOUGH_DATA) {
-                ctx.drawImage(video, 0, 0);
-                capturedImage = canvas.toDataURL('image/png');
-                canvasContainer.style.display = 'block';
-                downloadButton.style.display = 'inline-block';
-                showStatus('✓ Foto capturada exitosamente', 'success');
-            }
-        });
-
-        // Descargar foto
-        downloadButton.addEventListener('click', () => {
-            if (capturedImage) {
-                const link = document.createElement('a');
-                link.href = capturedImage;
-                link.download = `camara-${new Date().getTime()}.png`;
-                link.click();
-                showStatus('✓ Descarga iniciada', 'success');
-            }
-        });
-
-        // Detener cámara
-        stopButton.addEventListener('click', () => {
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
-                stream = null;
-            }
-            video.srcObject = null;
-            statusInfo.textContent = '✗ Desconectado';
-            statusInfo.style.color = '#991b1b';
-            showStatus('Cámara detenida', 'error');
+        async function conectarConCodigo() {
+            const codigo = document.getElementById('codeInput').value.trim();
             
-            // Recargar la página después de 2 segundos
-            setTimeout(() => {
-                location.reload();
-            }, 2000);
+            if (!codigo || codigo.length !== 6) {
+                mostrarError('Por favor ingresa un código válido de 6 dígitos');
+                return;
+            }
+
+            connectionCode = codigo;
+            ocultarError();
+            
+            log('Buscando sala: ' + codigo);
+            
+            try {
+                const room = SignalingServer.getRoom(codigo);
+                if (!room) {
+                    mostrarError('❌ Código no encontrado. Asegúrate de que es correcto.');
+                    log('Sala no existe: ' + codigo);
+                    return;
+                }
+
+                log('✓ Sala encontrada');
+
+                // Crear conexión peer
+                crearPeerConnection();
+
+                // Crear oferta (el que se conecta es el que hace la oferta)
+                const offer = await peerConnection.createOffer();
+                await peerConnection.setLocalDescription(offer);
+                
+                log('Oferta creada');
+
+                // Enviar oferta
+                SignalingServer.updateRoom(codigo, {
+                    answer: offer.sdp,
+                    candidates: []
+                });
+
+                // Iniciar polling para recibir la respuesta
+                iniciarPolling(codigo);
+
+                actualizarEstado('conectando', 'Conectando...');
+                document.getElementById('codeInput').disabled = true;
+                document.getElementById('connectBtn').disabled = true;
+
+            } catch (error) {
+                mostrarError('Error: ' + error.message);
+                log('Error: ' + error.message);
+            }
+        }
+
+        function crearPeerConnection() {
+            const config = {
+                iceServers: [
+                    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+                ]
+            };
+
+            peerConnection = new RTCPeerConnection(config);
+
+            peerConnection.ontrack = (event) => {
+                log('📹 Stream remoto recibido');
+                const remoteVideo = document.getElementById('remoteVideo');
+                remoteVideo.srcObject = event.streams[0];
+                document.getElementById('videoContainer').classList.add('active');
+                actualizarEstado('conectado', '✓ Conectado');
+            };
+
+            peerConnection.onicecandidate = (event) => {
+                if (event.candidate) {
+                    log('ICE Candidate enviado');
+                    SignalingServer.addCandidate(
+                        connectionCode,
+                        JSON.stringify(event.candidate.toJSON()),
+                        false
+                    );
+                }
+            };
+
+            peerConnection.onconnectionstatechange = () => {
+                log('Estado conexión: ' + peerConnection.connectionState);
+                
+                if (peerConnection.connectionState === 'failed') {
+                    mostrarError('❌ Error de conexión. Intenta nuevamente.');
+                }
+                if (peerConnection.connectionState === 'connected') {
+                    log('✓ P2P Conectado');
+                }
+            };
+
+            peerConnection.oniceconnectionstatechange = () => {
+                log('Estado ICE: ' + peerConnection.iceConnectionState);
+            };
+        }
+
+        async function iniciarPolling(codigo) {
+            let intentos = 0;
+            const maxIntentos = 60; // 30 segundos con intervalo de 500ms
+
+            const listener = setInterval(async () => {
+                intentos++;
+                const room = SignalingServer.getRoom(codigo);
+
+                if (room && room.offer) {
+                    log('✓ Oferta del servidor recibida');
+                    clearInterval(listener);
+
+                    try {
+                        const remoteDesc = new RTCSessionDescription({
+                            type: 'offer',
+                            sdp: room.offer
+                        });
+
+                        await peerConnection.setRemoteDescription(remoteDesc);
+                        log('Remote description establecido');
+
+                        // Agregar candidatos
+                        if (room.candidates) {
+                            for (let c of room.candidates) {
+                                if (c.isCaller) { // Solo candidatos del que comparte
+                                    try {
+                                        await peerConnection.addIceCandidate(
+                                            new RTCIceCandidate(JSON.parse(c.candidate))
+                                        );
+                                        log('ICE Candidate agregado');
+                                    } catch (e) {
+                                        log('Error agregando candidato: ' + e.message);
+                                    }
+                                }
+                            }
+                        }
+
+                        // Crear respuesta
+                        const answer = await peerConnection.createAnswer();
+                        await peerConnection.setLocalDescription(answer);
+                        log('Respuesta creada');
+
+                        // Enviar respuesta
+                        SignalingServer.updateRoom(codigo, {
+                            answer: answer.sdp
+                        });
+
+                    } catch (error) {
+                        mostrarError('Error estableciendo conexión: ' + error.message);
+                        log('Error: ' + error.message);
+                    }
+                } else if (intentos >= maxIntentos) {
+                    clearInterval(listener);
+                    mostrarError('❌ Tiempo de espera agotado. El código podría ser incorrecto.');
+                    document.getElementById('codeInput').disabled = false;
+                    document.getElementById('connectBtn').disabled = false;
+                }
+            }, 500);
+
+            listeners.push(listener);
+        }
+
+        function desconectar() {
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+
+            listeners.forEach(listener => clearInterval(listener));
+            listeners = [];
+
+            document.getElementById('videoContainer').classList.remove('active');
+            document.getElementById('connectionInfo').classList.remove('active');
+            document.getElementById('codeInput').disabled = false;
+            document.getElementById('connectBtn').style.display = 'block';
+            document.getElementById('disconnectBtn').style.display = 'none';
+            document.getElementById('connectBtn').disabled = false;
+            document.getElementById('codeInput').value = '';
+            
+            actualizarEstado('desconectado', 'Desconectado');
+            log('Desconectado');
+        }
+
+        function actualizarEstado(estado, texto) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+
+            if (estado === 'conectado') {
+                dot.classList.add('active');
+                text.textContent = texto;
+                document.getElementById('connectionInfo').classList.add('active');
+                document.getElementById('connectBtn').style.display = 'none';
+                document.getElementById('disconnectBtn').style.display = 'block';
+                ocultarError();
+            } else if (estado === 'conectando') {
+                dot.classList.add('active');
+                text.textContent = texto;
+            } else {
+                dot.classList.remove('active');
+                text.textContent = texto;
+                document.getElementById('connectionInfo').classList.remove('active');
+            }
+        }
+
+        function mostrarError(mensaje) {
+            const errorBox = document.getElementById('errorBox');
+            errorBox.textContent = mensaje;
+            errorBox.classList.add('active');
+        }
+
+        function ocultarError() {
+            const errorBox = document.getElementById('errorBox');
+            errorBox.classList.remove('active');
+        }
+
+        // Permitir solo números en el input
+        document.getElementById('codeInput').addEventListener('keypress', (e) => {
+            if (!/[0-9]/.test(e.key)) {
+                e.preventDefault();
+            }
         });
+
+        // Conectar al presionar Enter
+        document.getElementById('codeInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                conectarConCodigo();
+            }
+        });
+
+        log('Página cargada');
     </script>
 </body>
 </html>

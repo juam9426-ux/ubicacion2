@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rastreador de Dispositivos</title>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js"></script>
     <style>
         * {
             margin: 0;
@@ -60,9 +62,6 @@
             border-radius: 10px;
             padding: 20px;
             margin-bottom: 15px;
-        }
-        
-        .dispositivo.nuevo {
             animation: slideIn 0.5s ease-out;
         }
         
@@ -152,40 +151,13 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-        
-        .info-box {
-            background: #e7f3ff;
-            border-left: 4px solid #667eea;
-            padding: 15px;
-            margin-bottom: 20px;
-            border-radius: 5px;
-            font-size: 13px;
-            color: #333;
-        }
-
-        .actualizar-btn {
-            background: #28a745;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            width: 100%;
-            margin-top: 20px;
-            font-weight: bold;
-        }
-
-        .actualizar-btn:hover {
-            background: #218838;
-        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="icon">🗺️</div>
         <h1>Rastreador de Dispositivos</h1>
-        <p class="subtitle">Dispositivos que han compartido su ubicación</p>
+        <p class="subtitle">Dispositivos conectados</p>
         
         <div id="contenido" class="estado">
             <div class="spinner"></div>
@@ -194,10 +166,25 @@
     </div>
 
     <script>
+        // Configuración de Firebase (misma que en HTML 1)
+        const firebaseConfig = {
+            apiKey: "AIzaSyBBwZ9b4BzT0vYw1wdddrWHCDCnowEw3Xc",
+            authDomain: "ubciccion.firebaseapp.com",
+            projectId: "ubciccion",
+            storageBucket: "ubciccion.firebasestorage.app",
+            messagingSenderId: "352142431346",
+            appId: "1:352142431346:web:49868cac661f25a1b4deeb",
+            databaseURL: "https://ubciccion-default-rtdb.firebaseio.com"
+        };
+
+        const app = firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
         let dispositivos = {};
         let miUbicacion = null;
 
         function inicializar() {
+            // Obtener mi ubicación
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     function(position) {
@@ -210,18 +197,12 @@
                     function(error) {}
                 );
             }
-            
-            // Escuchar en tiempo real cada 500ms
-            setInterval(verificarUbicaciones, 500);
-        }
 
-        function verificarUbicaciones() {
-            const ubicacionGuardada = localStorage.getItem('ubicacion_actual');
-            
-            if (ubicacionGuardada) {
-                const data = JSON.parse(ubicacionGuardada);
-                
-                if (!dispositivos[data.id]) {
+            // Escuchar cambios en tiempo real desde Firebase
+            db.ref('ubicaciones').on('value', function(snapshot) {
+                dispositivos = {};
+                snapshot.forEach(function(childSnapshot) {
+                    const data = childSnapshot.val();
                     dispositivos[data.id] = {
                         id: data.id,
                         lat: data.lat,
@@ -229,18 +210,9 @@
                         precision: data.precision,
                         hora: new Date(data.hora).toLocaleString('es-ES')
                     };
-                    mostrarDispositivos();
-                } else {
-                    // Actualizar si cambió
-                    if (dispositivos[data.id].lat !== data.lat || dispositivos[data.id].lon !== data.lon) {
-                        dispositivos[data.id].lat = data.lat;
-                        dispositivos[data.id].lon = data.lon;
-                        dispositivos[data.id].precision = data.precision;
-                        dispositivos[data.id].hora = new Date(data.hora).toLocaleString('es-ES');
-                        mostrarDispositivos();
-                    }
-                }
-            }
+                });
+                mostrarDispositivos();
+            });
         }
 
         function mostrarDispositivos() {
@@ -260,7 +232,7 @@
                 const urlMapa = `https://www.google.com/maps?q=${dev.lat},${dev.lon}`;
 
                 html += `
-                    <div class="dispositivo nuevo">
+                    <div class="dispositivo">
                         <div class="dispositivo-id">${dev.id}</div>
                         <div class="distancia-label">Distancia</div>
                         <div class="distancia">${Math.round(distancia)} m</div>
@@ -289,12 +261,6 @@
             const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
             return R * c;
         }
-
-        window.addEventListener('storage', function(e) {
-            if (e.key === 'ubicacion_actual') {
-                verificarUbicaciones();
-            }
-        });
 
         window.addEventListener('load', inicializar);
     </script>

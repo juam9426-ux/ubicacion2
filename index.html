@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Compartir mi ubicación</title>
+    <title>Panel de ubicaciones</title>
     <style>
         * {
             margin: 0;
@@ -13,125 +13,88 @@
         
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-        
-        .container {
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 500px;
-            width: 100%;
-            padding: 40px;
+            background: #f5f5f5;
+            color: #333;
         }
         
         .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
             text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
             margin-bottom: 30px;
         }
         
-        .icon {
-            font-size: 48px;
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 15px;
         }
         
-        h1 {
-            font-size: 24px;
-            color: #1a1a1a;
-            margin-bottom: 10px;
-        }
-        
-        .subtitle {
-            color: #666;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-        
-        .info-box {
-            background: #f0f4ff;
-            border-left: 4px solid #667eea;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 20px 0;
-            font-size: 13px;
-            color: #333;
-            line-height: 1.6;
-        }
-        
-        .button-group {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin: 30px 0;
-        }
-        
-        button {
-            padding: 12px 20px;
-            border: none;
-            border-radius: 8px;
-            font-size: 14px;
+        .card-title {
+            font-size: 18px;
             font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
+            color: #1a1a1a;
         }
         
-        .btn-primary {
-            background: #667eea;
-            color: white;
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
         }
         
-        .btn-primary:hover:not(:disabled) {
-            background: #5568d3;
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        .status-badge.conectado {
+            background: #d4edda;
+            color: #155724;
         }
         
-        .btn-primary:disabled {
-            background: #ccc;
-            cursor: not-allowed;
+        .status-badge.desconectado {
+            background: #f8d7da;
+            color: #721c24;
         }
         
-        .btn-secondary {
-            background: #f0f0f0;
-            color: #333;
-        }
-        
-        .btn-secondary:hover:not(:disabled) {
-            background: #e0e0e0;
-        }
-        
-        .btn-secondary:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        
-        .status {
-            background: #f9f9f9;
-            border: 1px solid #ddd;
-            padding: 20px;
-            border-radius: 8px;
-            margin-top: 20px;
-            display: none;
-        }
-        
-        .status.active {
-            display: block;
-        }
-        
-        .status-item {
+        .info-item {
             display: flex;
             justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid #eee;
-            font-size: 13px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
         }
         
-        .status-item:last-child {
+        .info-item:last-child {
             border-bottom: none;
         }
         
@@ -142,81 +105,110 @@
         
         .value {
             color: #1a1a1a;
-            font-weight: 600;
             font-family: 'Courier New', monospace;
-        }
-        
-        .status-badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
             font-weight: 600;
+            word-break: break-all;
         }
         
-        .status-badge.conectado {
-            background: #d4edda;
-            color: #155724;
-        }
-        
-        .error {
-            background: #ffe6e6;
-            border-left: 4px solid #ff4444;
-            color: #cc0000;
-            padding: 15px;
-            border-radius: 8px;
-            display: none;
-            margin: 15px 0;
+        .map-button {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
             font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.2s;
         }
         
-        .error.show {
-            display: block;
+        .map-button:hover {
+            background: #5568d3;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .empty-state-text {
+            color: #666;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 16px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        .btn:hover {
+            background: #f5f5f5;
+        }
+        
+        .btn.primary {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .btn.primary:hover {
+            background: #5568d3;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
         }
     </style>
 </head>
 <body>
+    <div class="header">
+        <h1>📍 Panel de ubicaciones en tiempo real</h1>
+        <p>Monitorea todas las ubicaciones compartidas</p>
+    </div>
+    
     <div class="container">
-        <div class="header">
-            <div class="icon">📍</div>
-            <h1>Compartir mi ubicación</h1>
-            <p class="subtitle">Autoriza para compartir tu ubicación en tiempo real</p>
+        <div class="controls">
+            <button class="btn primary" onclick="refrescar()">🔄 Refrescar ahora</button>
+            <button class="btn" onclick="limpiarDatos()">🗑️ Limpiar datos</button>
         </div>
         
-        <div class="info-box">
-            <strong>ℹ️ Qué sucederá:</strong><br>
-            • Tu ubicación se actualizará cada 5 segundos<br>
-            • Tu navegador pedirá permiso explícito<br>
-            • Puedes detener en cualquier momento
+        <div id="loading" class="loading" style="display:none;">
+            Cargando ubicaciones...
         </div>
         
-        <div class="error" id="error"></div>
-        
-        <div class="button-group">
-            <button class="btn-primary" id="btnAutorizar" onclick="solicitarUbicacion()">Autorizar ubicación</button>
-            <button class="btn-secondary" id="btnDetener" onclick="detenerRastreo()" disabled>Detener</button>
-        </div>
-        
-        <div class="status" id="status">
-            <div class="status-item">
-                <span class="label">Estado:</span>
-                <span class="status-badge conectado">✓ En vivo</span>
-            </div>
-            <div class="status-item">
-                <span class="label">Latitud:</span>
-                <span class="value" id="lat">-</span>
-            </div>
-            <div class="status-item">
-                <span class="label">Longitud:</span>
-                <span class="value" id="lon">-</span>
-            </div>
-            <div class="status-item">
-                <span class="label">Precisión:</span>
-                <span class="value" id="accuracy">-</span>
-            </div>
-            <div class="status-item">
-                <span class="label">Última actualización:</span>
-                <span class="value" id="timestamp">-</span>
+        <div id="listaUbicaciones" class="grid">
+            <div class="empty-state">
+                <div class="empty-state-icon">📍</div>
+                <div class="empty-state-text">
+                    <p><strong>Esperando ubicaciones...</strong></p>
+                    <p>Comparte el link "enviar-ubicacion-supabase.html" para que otros compartan su ubicación.</p>
+                </div>
             </div>
         </div>
     </div>
@@ -224,116 +216,159 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.4/dist/module/index.min.js"></script>
     
     <script>
-        // 🔴 CONFIGURACIÓN - NO CAMBIES ESTO A MENOS QUE SEPAS QUÉ HACES
+        // 🔴 CONFIGURACIÓN - IGUAL QUE EN EL ARCHIVO DE ENVÍO
         const SUPABASE_URL = "https://hnsuhmjgnywbycqgztzo.supabase.co";
         const SUPABASE_KEY = "sb_publishable_PfKAuyZ-R_L-KvdPfcJcyA_uckWf2l3";
 
         let supabase = null;
-        let watchId = null;
-        let usuarioId = 'usuario_' + Math.random().toString(36).substring(7);
+        let ubicacionesActuales = {};
 
         // Inicializar Supabase
         async function inicializarSupabase() {
             const { createClient } = window.supabase;
             supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+            cargarUbicaciones();
+            // Refrescar cada 2 segundos
+            setInterval(cargarUbicaciones, 2000);
         }
 
-        inicializarSupabase();
-
-        function solicitarUbicacion() {
-            const errorDiv = document.getElementById('error');
-            errorDiv.classList.remove('show');
-
-            if (!navigator.geolocation) {
-                mostrarError('Tu navegador no soporta geolocalización');
-                return;
-            }
-
-            const opciones = {
-                enableHighAccuracy: true,
-                maximumAge: 0,
-                timeout: 10000
-            };
-
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    actualizarDatos(position);
-                    document.getElementById('status').classList.add('active');
-                    document.getElementById('btnAutorizar').disabled = true;
-                    document.getElementById('btnDetener').disabled = false;
-                    
-                    // Vigilancia continua cada 5 segundos
-                    watchId = navigator.geolocation.watchPosition(
-                        (position) => {
-                            actualizarDatos(position);
-                        },
-                        (error) => {
-                            mostrarError(`Error: ${error.message}`);
-                        },
-                        opciones
-                    );
-                },
-                (error) => {
-                    mostrarError(`Permiso denegado: ${error.message}`);
-                },
-                opciones
-            );
-        }
-
-        async function actualizarDatos(position) {
-            const { latitude, longitude, accuracy, altitude, speed } = position.coords;
-            const timestamp = new Date().toLocaleTimeString('es-ES');
-
-            // Actualizar UI
-            document.getElementById('lat').textContent = latitude.toFixed(6);
-            document.getElementById('lon').textContent = longitude.toFixed(6);
-            document.getElementById('accuracy').textContent = Math.round(accuracy) + ' m';
-            document.getElementById('timestamp').textContent = timestamp;
-
-            // Enviar a Supabase
+        async function cargarUbicaciones() {
+            if (!supabase) return;
+            
+            document.getElementById('loading').style.display = 'block';
+            
             try {
                 const { data, error } = await supabase
                     .from('ubicacion')
-                    .insert([{
-                        usuario_id: usuarioId,
-                        latitud: latitude,
-                        longitud: longitude,
-                        precision: accuracy,
-                        altitud: altitude,
-                        velocidad: speed,
-                        timestamp: timestamp,
-                        hora_unix: Date.now()
-                    }]);
+                    .select('*')
+                    .order('hora_unix', { ascending: false })
+                    .limit(100);
 
                 if (error) {
-                    console.error('Error al insertar:', error);
+                    console.error('Error al cargar:', error);
+                    document.getElementById('loading').style.display = 'none';
+                    return;
                 }
+
+                ubicacionesActuales = {};
+                
+                // Agrupar por usuario_id y tomar el más reciente
+                if (data && data.length > 0) {
+                    for (const registro of data) {
+                        if (!ubicacionesActuales[registro.usuario_id]) {
+                            ubicacionesActuales[registro.usuario_id] = registro;
+                        }
+                    }
+                }
+
+                renderizarUbicaciones();
+                document.getElementById('loading').style.display = 'none';
             } catch (err) {
                 console.error('Error de conexión:', err);
+                document.getElementById('loading').style.display = 'none';
             }
         }
 
-        function detenerRastreo() {
-            if (watchId !== null) {
-                navigator.geolocation.clearWatch(watchId);
-                watchId = null;
-                document.getElementById('status').classList.remove('active');
-                document.getElementById('btnAutorizar').disabled = false;
-                document.getElementById('btnDetener').disabled = true;
-                console.log('Rastreo detenido');
+        function renderizarUbicaciones() {
+            const container = document.getElementById('listaUbicaciones');
+            const usuarios = Object.keys(ubicacionesActuales);
+            
+            if (usuarios.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <div class="empty-state-icon">📍</div>
+                        <div class="empty-state-text">
+                            <p><strong>Esperando ubicaciones...</strong></p>
+                            <p>Comparte el link para que otros comiencen a compartir su ubicación.</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            for (const usuarioId of usuarios) {
+                const datos = ubicacionesActuales[usuarioId];
+                const ahora = Date.now();
+                const hace = ahora - datos.hora_unix;
+                
+                let estadoTexto = '✓ En vivo';
+                let estadoClase = 'conectado';
+                
+                if (hace > 30000) {
+                    estadoTexto = '⏱️ Última actualización hace ' + Math.round(hace / 1000) + 's';
+                    estadoClase = 'desconectado';
+                }
+                
+                const mapsLink = `https://www.google.com/maps?q=${datos.latitud},${datos.longitud}`;
+                
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div class="card-title">📱 ${usuarioId}</div>
+                        <span class="status-badge ${estadoClase}">${estadoTexto}</span>
+                    </div>
+                    
+                    <div class="info-item">
+                        <span class="label">Latitud</span>
+                        <span class="value">${datos.latitud.toFixed(8)}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Longitud</span>
+                        <span class="value">${datos.longitud.toFixed(8)}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Precisión</span>
+                        <span class="value">${Math.round(datos.precision)} m</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Altitud</span>
+                        <span class="value">${datos.altitud ? Math.round(datos.altitud) + ' m' : 'N/A'}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Velocidad</span>
+                        <span class="value">${datos.velocidad ? Math.round(datos.velocidad * 3.6) + ' km/h' : 'N/A'}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Última actualización</span>
+                        <span class="value">${datos.timestamp}</span>
+                    </div>
+                    
+                    <a href="${mapsLink}" target="_blank" class="map-button">Ver en Google Maps →</a>
+                `;
+                
+                container.appendChild(card);
             }
         }
 
-        function mostrarError(mensaje) {
-            const errorDiv = document.getElementById('error');
-            errorDiv.innerHTML = `⚠️ ${mensaje}`;
-            errorDiv.classList.add('show');
+        function refrescar() {
+            cargarUbicaciones();
         }
 
-        // Limpieza al cerrar
-        window.addEventListener('beforeunload', () => {
-            detenerRastreo();
-        });
+        async function limpiarDatos() {
+            if (!confirm('¿Eliminar todos los datos de ubicación?')) return;
+            
+            try {
+                const { error } = await supabase
+                    .from('ubicacion')
+                    .delete()
+                    .neq('id', 0);
+
+                if (error) {
+                    console.error('Error:', error);
+                } else {
+                    alert('Datos eliminados');
+                    cargarUbicaciones();
+                }
+            } catch (err) {
+                console.error('Error:', err);
+            }
+        }
+
+        // Iniciar
+        inicializarSupabase();
     </script>
 </body>
 </html>

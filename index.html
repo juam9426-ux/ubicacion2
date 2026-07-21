@@ -207,27 +207,49 @@
         let miUbicacion = null;
 
         function inicializar() {
+            console.log('Inicializando...');
+            
+            // Primero cargar parámetros de URL
+            leerParametrosURL();
+            
             // Obtener ubicación del usuario actual
             if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(function(position) {
-                    miUbicacion = {
-                        lat: position.coords.latitude,
-                        lon: position.coords.longitude
-                    };
-                    
-                    // Cargar parámetros de URL
-                    leerParametrosURL();
-                    
-                    // Refrescar cada 2 segundos
-                    setInterval(leerParametrosURL, 2000);
-                });
+                console.log('Pidiendo geolocalización...');
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        miUbicacion = {
+                            lat: position.coords.latitude,
+                            lon: position.coords.longitude
+                        };
+                        console.log('Mi ubicación:', miUbicacion);
+                        mostrarDispositivos(); // Recalcular con la nueva ubicación
+                    },
+                    function(error) {
+                        console.log('Error de geolocalización:', error.message);
+                        // Continuar sin mi ubicación
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
             } else {
-                leerParametrosURL();
+                console.log('Geolocalización no soportada');
             }
+            
+            // Refrescar cada 2 segundos
+            setInterval(leerParametrosURL, 2000);
         }
 
         function leerParametrosURL() {
             const params = new URLSearchParams(window.location.search);
+            
+            console.log('Parámetros URL:', {
+                lat: params.get('lat'),
+                lon: params.get('lon'),
+                id: params.get('id')
+            });
             
             if (params.has('lat') && params.has('lon')) {
                 const id = params.get('id') || 'dispositivo_' + Date.now();
@@ -235,29 +257,41 @@
                 const lon = parseFloat(params.get('lon'));
                 const precision = parseFloat(params.get('precision')) || 0;
 
-                dispositivos[id] = {
-                    id: id,
-                    lat: lat,
-                    lon: lon,
-                    precision: precision,
-                    hora: new Date().toLocaleString('es-ES')
-                };
+                if (!isNaN(lat) && !isNaN(lon)) {
+                    dispositivos[id] = {
+                        id: id,
+                        lat: lat,
+                        lon: lon,
+                        precision: precision,
+                        hora: new Date().toLocaleString('es-ES')
+                    };
 
-                // Usar localStorage para persistencia
-                localStorage.setItem('dispositivos_' + id, JSON.stringify(dispositivos[id]));
+                    console.log('Dispositivo agregado:', dispositivos[id]);
 
-                mostrarDispositivos();
-            } else {
-                // Cargar desde localStorage
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    if (key.startsWith('dispositivos_')) {
-                        const id = key.replace('dispositivos_', '');
-                        dispositivos[id] = JSON.parse(localStorage.getItem(key));
-                    }
+                    // Usar localStorage para persistencia
+                    localStorage.setItem('dispositivos_' + id, JSON.stringify(dispositivos[id]));
+
+                    mostrarDispositivos();
+                    return;
                 }
-                mostrarDispositivos();
             }
+            
+            // Cargar desde localStorage
+            let tienesDispositivosGuardados = false;
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('dispositivos_')) {
+                    const id = key.replace('dispositivos_', '');
+                    dispositivos[id] = JSON.parse(localStorage.getItem(key));
+                    tienesDispositivosGuardados = true;
+                }
+            }
+            
+            if (tienesDispositivosGuardados) {
+                console.log('Dispositivos cargados desde localStorage:', dispositivos);
+            }
+            
+            mostrarDispositivos();
         }
 
         function mostrarDispositivos() {
@@ -279,19 +313,26 @@
 
             for (const id in dispositivos) {
                 const dev = dispositivos[id];
-                const distancia = miUbicacion ? calcularDistancia(miUbicacion.lat, miUbicacion.lon, dev.lat, dev.lon) : null;
+                let distanciaHTML = '';
+                
+                if (miUbicacion) {
+                    const distancia = calcularDistancia(miUbicacion.lat, miUbicacion.lon, dev.lat, dev.lon);
+                    distanciaHTML = `
+                        <div class="distancia-label">📏 Distancia desde tu ubicación</div>
+                        <div class="distancia">${formatearDistancia(distancia)}</div>
+                    `;
+                } else {
+                    distanciaHTML = `
+                        <div class="distancia-label">⚠️ Habilita ubicación para calcular distancia</div>
+                    `;
+                }
                 
                 const urlMapa = `https://www.google.com/maps?q=${dev.lat},${dev.lon}`;
 
                 html += `
                     <div class="dispositivo nuevo">
                         <div class="dispositivo-id">🆔 ${dev.id}</div>
-                        ${distancia !== null ? `
-                            <div class="distancia-label">Distancia desde tu ubicación</div>
-                            <div class="distancia">${distancia.toFixed(0)} m</div>
-                        ` : `
-                            <div class="distancia-label">⚠️ No puedo calcular distancia</div>
-                        `}
+                        ${distanciaHTML}
                         <div class="coordenadas">
                             <div>📍 Latitud: ${dev.lat.toFixed(6)}</div>
                             <div>📍 Longitud: ${dev.lon.toFixed(6)}</div>
@@ -307,6 +348,13 @@
 
             html += '</div>';
             contenido.innerHTML = html;
+        }
+
+        function formatearDistancia(metros) {
+            if (metros >= 1000) {
+                return (metros / 1000).toFixed(2) + ' km';
+            }
+            return Math.round(metros) + ' m';
         }
 
         function calcularDistancia(lat1, lon1, lat2, lon2) {

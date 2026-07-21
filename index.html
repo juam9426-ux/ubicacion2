@@ -198,8 +198,6 @@
         let miUbicacion = null;
 
         function inicializar() {
-            leerParametrosURL();
-            
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     function(position) {
@@ -213,42 +211,36 @@
                 );
             }
             
-            setInterval(leerParametrosURL, 1000);
+            // Escuchar en tiempo real cada 500ms
+            setInterval(verificarUbicaciones, 500);
         }
 
-        function leerParametrosURL() {
-            const params = new URLSearchParams(window.location.search);
+        function verificarUbicaciones() {
+            const ubicacionGuardada = localStorage.getItem('ubicacion_actual');
             
-            if (params.has('lat') && params.has('lon')) {
-                const id = params.get('id') || 'dispositivo_' + Date.now();
-                const lat = parseFloat(params.get('lat'));
-                const lon = parseFloat(params.get('lon'));
-                const precision = parseFloat(params.get('precision')) || 0;
-
-                if (!isNaN(lat) && !isNaN(lon)) {
-                    dispositivos[id] = {
-                        id: id,
-                        lat: lat,
-                        lon: lon,
-                        precision: precision,
-                        hora: new Date().toLocaleString('es-ES')
+            if (ubicacionGuardada) {
+                const data = JSON.parse(ubicacionGuardada);
+                
+                if (!dispositivos[data.id]) {
+                    dispositivos[data.id] = {
+                        id: data.id,
+                        lat: data.lat,
+                        lon: data.lon,
+                        precision: data.precision,
+                        hora: new Date(data.hora).toLocaleString('es-ES')
                     };
-
-                    localStorage.setItem('dispositivos_' + id, JSON.stringify(dispositivos[id]));
                     mostrarDispositivos();
-                    return;
+                } else {
+                    // Actualizar si cambió
+                    if (dispositivos[data.id].lat !== data.lat || dispositivos[data.id].lon !== data.lon) {
+                        dispositivos[data.id].lat = data.lat;
+                        dispositivos[data.id].lon = data.lon;
+                        dispositivos[data.id].precision = data.precision;
+                        dispositivos[data.id].hora = new Date(data.hora).toLocaleString('es-ES');
+                        mostrarDispositivos();
+                    }
                 }
             }
-            
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i);
-                if (key.startsWith('dispositivos_')) {
-                    const id = key.replace('dispositivos_', '');
-                    dispositivos[id] = JSON.parse(localStorage.getItem(key));
-                }
-            }
-            
-            mostrarDispositivos();
         }
 
         function mostrarDispositivos() {
@@ -299,8 +291,8 @@
         }
 
         window.addEventListener('storage', function(e) {
-            if (e.key && e.key.startsWith('dispositivos_')) {
-                leerParametrosURL();
+            if (e.key === 'ubicacion_actual') {
+                verificarUbicaciones();
             }
         });
 

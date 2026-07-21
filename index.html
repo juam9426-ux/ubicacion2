@@ -3,452 +3,532 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard de Ubicación - Papás</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <title>Cámara en Tiempo Real</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: #f5f7fa;
-            color: #333;
-        }
-        .navbar {
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            padding: 1.5rem;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 20px;
         }
-        .navbar h1 {
-            font-size: 24px;
-            font-weight: 600;
+
+        .container {
+            width: 100%;
+            max-width: 800px;
         }
-        .navbar-info {
-            font-size: 13px;
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 16px;
             opacity: 0.9;
         }
-        .container {
-            display: grid;
-            grid-template-columns: 1fr 350px;
-            gap: 1.5rem;
-            padding: 1.5rem;
-            max-width: 1400px;
-            margin: 0 auto;
+
+        .camera-wrapper {
+            position: relative;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            aspect-ratio: 4 / 3;
+            max-height: 600px;
         }
-        #map {
-            height: 600px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+
+        #video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            transform: scaleX(-1);
+            object-fit: cover;
         }
-        .sidebar {
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-        }
-        .card {
-            background: white;
-            border-radius: 12px;
-            padding: 1.5rem;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-            border: 1px solid #e9ecef;
-        }
-        .card h3 {
+
+        .overlay-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
             font-size: 14px;
-            font-weight: 600;
-            text-transform: uppercase;
-            color: #667eea;
-            margin-bottom: 1rem;
-        }
-        .child-item {
-            background: white;
-            border: 2px solid #e9ecef;
-            border-radius: 12px;
-            padding: 1rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            margin-bottom: 1rem;
-        }
-        .child-item:hover {
-            border-color: #667eea;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
-        }
-        .child-item.active {
-            border-color: #667eea;
-            background: #f0f4ff;
-        }
-        .child-name {
-            font-weight: 600;
-            font-size: 15px;
-            color: #333;
-            margin-bottom: 0.5rem;
-        }
-        .child-status {
-            font-size: 12px;
-            color: #888;
+            backdrop-filter: blur(10px);
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 10px;
         }
-        .status-dot {
-            width: 8px;
-            height: 8px;
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            background: #10b981;
             border-radius: 50%;
-            background: #4caf50;
+            animation: pulse 2s infinite;
         }
-        .status-dot.offline {
-            background: #f44336;
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            }
+            50% {
+                opacity: 0.8;
+                box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+            }
         }
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 0.75rem 0;
-            border-bottom: 1px solid #e9ecef;
-            font-size: 13px;
-        }
-        .info-row:last-child {
-            border-bottom: none;
-        }
-        .info-label {
-            color: #888;
-            font-weight: 600;
-        }
-        .info-value {
-            color: #333;
-            font-weight: 500;
+
+        .timestamp {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
             font-family: 'Courier New', monospace;
-        }
-        .button-group {
-            display: flex;
-            gap: 0.75rem;
-        }
-        button {
-            flex: 1;
-            padding: 10px;
-            font-size: 12px;
-            font-weight: 600;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-        .btn-primary {
-            background: #667eea;
-            color: white;
-        }
-        .btn-primary:hover {
-            background: #5568d3;
-        }
-        .btn-secondary {
-            background: #ecf0f1;
-            color: #333;
-        }
-        .btn-secondary:hover {
-            background: #d5dbdb;
-        }
-        .btn-danger {
-            background: #f44336;
-            color: white;
-        }
-        .btn-danger:hover {
-            background: #d32f2f;
-        }
-        .history {
-            max-height: 200px;
-            overflow-y: auto;
-        }
-        .history-item {
-            padding: 0.5rem 0;
-            font-size: 12px;
-            color: #666;
-            border-bottom: 1px solid #f0f0f0;
-        }
-        .history-item:last-child {
-            border-bottom: none;
-        }
-        .alert {
-            padding: 1rem;
-            border-radius: 8px;
             font-size: 13px;
-            margin-bottom: 1rem;
+            backdrop-filter: blur(10px);
         }
-        .alert-info {
-            background: #d1ecf1;
-            color: #0c5460;
-            border: 1px solid #bee5eb;
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
         }
-        .alert-error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-        .accuracy-badge {
-            display: inline-block;
-            padding: 0.25rem 0.75rem;
-            background: #f0f4ff;
-            color: #667eea;
-            border-radius: 20px;
-            font-size: 11px;
+
+        button {
+            padding: 14px 35px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
             font-weight: 600;
+            transition: all 0.3s ease;
+            color: white;
+            min-width: 150px;
         }
-        .speed-indicator {
-            display: inline-block;
-            padding: 0.25rem 0.75rem;
-            background: #fff3e0;
-            color: #f57c00;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
+
+        #stopButton {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
         }
-        @media (max-width: 1024px) {
-            .container {
+
+        #stopButton:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4);
+        }
+
+        #captureButton {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        #captureButton:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        #downloadButton {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+
+        #downloadButton:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        .info-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .info-panel h2 {
+            color: #1e3c72;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            background: #f0f9ff;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .info-item strong {
+            color: #1e3c72;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .info-item span {
+            color: #0c4a6e;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .features-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .feature {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .feature-icon {
+            color: #10b981;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .feature-text {
+            color: #333;
+            font-size: 14px;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .status-message.success {
+            background: #d1fae5;
+            color: #065f46;
+            display: block;
+        }
+
+        .status-message.error {
+            background: #fee2e2;
+            color: #991b1b;
+            display: block;
+        }
+
+        .canvas-container {
+            display: none;
+            margin-top: 30px;
+        }
+
+        #canvas {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            margin: 0 auto;
+            display: block;
+        }
+
+        .resolution-display {
+            color: white;
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .overlay-info {
+                top: 15px;
+                left: 15px;
+                padding: 12px 18px;
+                font-size: 12px;
+            }
+
+            .timestamp {
+                bottom: 15px;
+                right: 15px;
+                padding: 8px 15px;
+                font-size: 11px;
+            }
+
+            button {
+                min-width: 120px;
+                padding: 12px 25px;
+                font-size: 14px;
+            }
+
+            .info-panel {
+                padding: 15px;
+            }
+
+            .info-grid {
                 grid-template-columns: 1fr;
             }
-            #map {
-                height: 400px;
-            }
-            .sidebar {
-                flex-direction: row;
-            }
         }
-        @media (max-width: 600px) {
-            .navbar {
-                flex-direction: column;
-                text-align: center;
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 20px;
             }
-            .navbar h1 {
-                margin-bottom: 0.5rem;
+
+            .controls {
+                gap: 10px;
+            }
+
+            button {
+                min-width: 100px;
+                padding: 10px 15px;
+                font-size: 13px;
             }
         }
     </style>
 </head>
 <body>
-    <div class="navbar">
-        <div>
-            <h1>👨‍👩‍👧 Dashboard de Ubicación</h1>
-            <div class="navbar-info">Control parental en tiempo real</div>
-        </div>
-        <div class="navbar-info" id="serverStatus">● Conectando...</div>
-    </div>
-
     <div class="container">
-        <div id="map"></div>
+        <div class="header">
+            <h1>📹 Cámara en Tiempo Real</h1>
+            <p>Transmisión en vivo desde tu dispositivo</p>
+        </div>
 
-        <div class="sidebar">
-            <div class="card">
-                <h3>📱 Hijos en Línea</h3>
-                <div id="childrenList"></div>
+        <div class="camera-wrapper">
+            <video id="video" autoplay playsinline></video>
+            <div class="overlay-info">
+                <div class="status-indicator"></div>
+                <span>EN VIVO</span>
             </div>
+            <div class="timestamp" id="timestamp">00:00:00</div>
+        </div>
 
-            <div class="card" id="detailsCard" style="display: none;">
-                <h3>ℹ️ Detalles</h3>
-                <div id="details"></div>
-                <div class="button-group" style="margin-top: 1rem;">
-                    <button class="btn-primary" onclick="centerMap()">📍 Centrar</button>
-                    <button class="btn-secondary" onclick="showHistory()">📜 Historial</button>
+        <div class="controls">
+            <button id="captureButton">📸 Capturar Foto</button>
+            <button id="downloadButton" style="display: none;">💾 Descargar Foto</button>
+            <button id="stopButton">⏹️ Detener Cámara</button>
+        </div>
+
+        <div id="statusMessage" class="status-message"></div>
+
+        <div id="canvasContainer" class="canvas-container">
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="info-panel">
+            <h2>📊 Información de la Transmisión</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <strong>Estado:</strong>
+                    <span id="statusInfo">Conectando...</span>
+                </div>
+                <div class="info-item">
+                    <strong>Resolución:</strong>
+                    <span id="resolutionInfo">Detectando...</span>
+                </div>
+                <div class="info-item">
+                    <strong>Tiempo Transcurrido:</strong>
+                    <span id="elapsedInfo">00:00:00</span>
+                </div>
+                <div class="info-item">
+                    <strong>Dispositivo:</strong>
+                    <span id="deviceInfo">Cargando...</span>
                 </div>
             </div>
 
-            <div class="card">
-                <h3>📜 Historial Reciente</h3>
-                <div class="history" id="history"></div>
+            <h2 style="margin-top: 20px;">✨ Características</h2>
+            <div class="features-list">
+                <div class="feature">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">Transmisión en vivo</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">Captura de fotos</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">Descarga de imágenes</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">Reloj en vivo</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">Compatible móvil</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">Alta resolución</div>
+                </div>
             </div>
         </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
-        import { getDatabase, ref, onValue, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const captureButton = document.getElementById('captureButton');
+        const downloadButton = document.getElementById('downloadButton');
+        const stopButton = document.getElementById('stopButton');
+        const statusMessage = document.getElementById('statusMessage');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const timestampDiv = document.getElementById('timestamp');
+        
+        let stream = null;
+        let capturedImage = null;
+        let startTime = null;
+        let elapsedSeconds = 0;
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyBsYkRuRFCqRZSj9w1iQqf30BzjE4GGWAQ",
-            authDomain: "juan-ec66f.firebaseapp.com",
-            projectId: "juan-ec66f",
-            storageBucket: "juan-ec66f.firebasestorage.app",
-            messagingSenderId: "111273756652",
-            appId: "1:111273756652:web:1d504bb356da3a218d62c9",
-        };
+        // Elementos de información
+        const statusInfo = document.getElementById('statusInfo');
+        const resolutionInfo = document.getElementById('resolutionInfo');
+        const elapsedInfo = document.getElementById('elapsedInfo');
+        const deviceInfo = document.getElementById('deviceInfo');
 
-        const app = initializeApp(firebaseConfig);
-        const database = getDatabase(app);
+        // Función para mostrar estado
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message ${type}`;
+            setTimeout(() => {
+                statusMessage.className = 'status-message';
+            }, 5000);
+        }
 
-        // Inicializar mapa
-        const map = L.map('map').setView([0, 0], 13);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors',
-            maxZoom: 19
-        }).addTo(map);
+        // Inicializar cámara al cargar la página
+        window.addEventListener('load', initCamera);
 
-        let markers = {};
-        let selectedChild = null;
-        let locationHistory = [];
+        // Inicializar cámara
+        async function initCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                });
 
-        // Escuchar cambios en tiempo real
-        const trackingRef = ref(database, 'tracking');
-        onValue(trackingRef, (snapshot) => {
-            const data = snapshot.val() || {};
-            
-            if (Object.keys(data).length === 0) {
-                document.getElementById('childrenList').innerHTML = '<div class="alert alert-info">Sin dispositivos activos</div>';
-                document.getElementById('serverStatus').textContent = '● Sin datos';
-                return;
+                video.srcObject = stream;
+                startTime = Date.now();
+                statusInfo.textContent = '✓ Conectado';
+                statusInfo.style.color = '#065f46';
+                deviceInfo.textContent = 'Cámara web del dispositivo';
+
+                // Esperar a que el video se cargue para obtener la resolución
+                video.onloadedmetadata = () => {
+                    const width = video.videoWidth;
+                    const height = video.videoHeight;
+                    resolutionInfo.textContent = `${width}x${height}px`;
+                    canvas.width = width;
+                    canvas.height = height;
+                };
+
+                showStatus('✓ Cámara iniciada correctamente', 'success');
+                updateTimers();
+            } catch (error) {
+                statusInfo.textContent = '✗ Error de conexión';
+                statusInfo.style.color = '#991b1b';
+                
+                if (error.name === 'NotAllowedError') {
+                    showStatus('⚠ Permiso denegado. Por favor, recarga la página y permite el acceso a la cámara.', 'error');
+                } else if (error.name === 'NotFoundError') {
+                    showStatus('⚠ No se encontró ninguna cámara en tu dispositivo.', 'error');
+                } else if (error.name === 'NotReadableError') {
+                    showStatus('⚠ La cámara está siendo usada por otra aplicación.', 'error');
+                } else {
+                    showStatus(`⚠ Error: ${error.message}`, 'error');
+                }
+            }
+        }
+
+        // Actualizar reloj y tiempo transcurrido
+        function updateTimers() {
+            // Actualizar timestamp
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            timestampDiv.textContent = `${hours}:${minutes}:${seconds}`;
+
+            // Actualizar tiempo transcurrido
+            if (startTime) {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const h = Math.floor(elapsed / 3600);
+                const m = Math.floor((elapsed % 3600) / 60);
+                const s = elapsed % 60;
+                elapsedInfo.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
             }
 
-            document.getElementById('serverStatus').textContent = '● En línea';
-            document.getElementById('childrenList').innerHTML = '';
+            requestAnimationFrame(updateTimers);
+        }
 
-            Object.entries(data).forEach(([userId, location]) => {
-                updateChild(userId, location);
-            });
+        // Capturar foto
+        captureButton.addEventListener('click', () => {
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                ctx.drawImage(video, 0, 0);
+                capturedImage = canvas.toDataURL('image/png');
+                canvasContainer.style.display = 'block';
+                downloadButton.style.display = 'inline-block';
+                showStatus('✓ Foto capturada exitosamente', 'success');
+            }
         });
 
-        function updateChild(userId, location) {
-            const { latitude, longitude, accuracy, speed, timestamp, lastUpdate, altitude } = location;
-
-            // Crear o actualizar marcador en mapa
-            if (markers[userId]) {
-                markers[userId].setLatLng([latitude, longitude]);
-            } else {
-                const marker = L.circleMarker([latitude, longitude], {
-                    radius: 10,
-                    fillColor: '#667eea',
-                    color: '#764ba2',
-                    weight: 2,
-                    opacity: 1,
-                    fillOpacity: 0.8
-                }).addTo(map);
-
-                marker.bindPopup(`
-                    <div style="font-size: 12px;">
-                        <strong>${userId}</strong><br>
-                        Lat: ${latitude.toFixed(4)}<br>
-                        Lng: ${longitude.toFixed(4)}<br>
-                        Precisión: ${Math.round(accuracy)}m
-                    </div>
-                `);
-
-                markers[userId] = marker;
+        // Descargar foto
+        downloadButton.addEventListener('click', () => {
+            if (capturedImage) {
+                const link = document.createElement('a');
+                link.href = capturedImage;
+                link.download = `camara-${new Date().getTime()}.png`;
+                link.click();
+                showStatus('✓ Descarga iniciada', 'success');
             }
+        });
 
-            // Agregar círculo de precisión
-            if (markers[userId + '_circle']) {
-                map.removeLayer(markers[userId + '_circle']);
+        // Detener cámara
+        stopButton.addEventListener('click', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
             }
-            const circle = L.circle([latitude, longitude], {
-                radius: accuracy,
-                color: '#667eea',
-                weight: 1,
-                opacity: 0.3,
-                fillOpacity: 0.1
-            }).addTo(map);
-            markers[userId + '_circle'] = circle;
-
-            // Actualizar lista de niños
-            const childElement = document.createElement('div');
-            childElement.className = 'child-item' + (selectedChild === userId ? ' active' : '');
-            childElement.onclick = () => selectChild(userId, location);
-            childElement.innerHTML = `
-                <div class="child-name">${userId}</div>
-                <div class="child-status">
-                    <span class="status-dot"></span>
-                    En línea hace ${getTimeAgo(timestamp)}
-                </div>
-            `;
-            document.getElementById('childrenList').appendChild(childElement);
-
-            // Agregar al historial
-            locationHistory.unshift({
-                userId,
-                latitude,
-                longitude,
-                timestamp: new Date(timestamp).toLocaleTimeString('es-ES'),
-                speed,
-                accuracy
-            });
-            if (locationHistory.length > 50) locationHistory.pop();
-
-            updateHistoryUI();
-        }
-
-        function selectChild(userId, location) {
-            selectedChild = userId;
-            const { latitude, longitude, accuracy, speed, altitude, lastUpdate } = location;
-
-            // Centrar mapa
-            map.setView([latitude, longitude], 15);
-            markers[userId].openPopup();
-
-            // Mostrar detalles
-            document.getElementById('detailsCard').style.display = 'block';
-            document.getElementById('details').innerHTML = `
-                <div class="info-row">
-                    <span class="info-label">ID:</span>
-                    <span class="info-value">${userId}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Latitud:</span>
-                    <span class="info-value">${latitude.toFixed(6)}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Longitud:</span>
-                    <span class="info-value">${longitude.toFixed(6)}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Precisión:</span>
-                    <span class="info-value"><span class="accuracy-badge">${Math.round(accuracy)} m</span></span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Altitud:</span>
-                    <span class="info-value">${altitude ? Math.round(altitude) + ' m' : 'N/A'}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Velocidad:</span>
-                    <span class="info-value"><span class="speed-indicator">${Math.round(speed || 0)} km/h</span></span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Actualizado:</span>
-                    <span class="info-value">${lastUpdate}</span>
-                </div>
-            `;
-
-            // Actualizar lista visualmente
-            document.querySelectorAll('.child-item').forEach(el => el.classList.remove('active'));
-            event.target.closest('.child-item').classList.add('active');
-        }
-
-        function updateHistoryUI() {
-            const historyDiv = document.getElementById('history');
-            historyDiv.innerHTML = locationHistory.slice(0, 10).map(item => `
-                <div class="history-item">
-                    <strong>${item.userId}</strong> - ${item.timestamp}<br>
-                    ${Math.round(item.speed)} km/h | ±${Math.round(item.accuracy)}m
-                </div>
-            `).join('');
-        }
-
-        function getTimeAgo(timestamp) {
-            const seconds = Math.floor((Date.now() - timestamp) / 1000);
-            if (seconds < 60) return 'hace poco';
-            if (seconds < 3600) return 'hace ' + Math.floor(seconds / 60) + ' min';
-            return 'hace ' + Math.floor(seconds / 3600) + ' h';
-        }
-
-        window.centerMap = function() {
-            if (selectedChild && markers[selectedChild]) {
-                const latLng = markers[selectedChild].getLatLng();
-                map.setView([latLng.lat, latLng.lng], 16);
-            }
-        };
-
-        window.showHistory = function() {
-            if (selectedChild) {
-                const childHistory = locationHistory.filter(h => h.userId === selectedChild);
-                alert('Últimas ubicaciones de ' + selectedChild + ':\n\n' + 
-                      childHistory.slice(0, 5).map(h => h.timestamp + ' - ' + h.latitude.toFixed(4) + ', ' + h.longitude.toFixed(4)).join('\n'));
-            }
-        };
+            video.srcObject = null;
+            statusInfo.textContent = '✗ Desconectado';
+            statusInfo.style.color = '#991b1b';
+            showStatus('Cámara detenida', 'error');
+            
+            // Recargar la página después de 2 segundos
+            setTimeout(() => {
+                location.reload();
+            }, 2000);
+        });
     </script>
 </body>
 </html>

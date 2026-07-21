@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calcular Distancia</title>
+    <title>Escanear QR y Medir Distancia</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -48,32 +49,6 @@
             line-height: 1.8;
         }
 
-        .input-grupo {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            color: #333;
-            font-weight: 600;
-            margin-bottom: 8px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #ddd;
-            border-radius: 10px;
-            font-size: 14px;
-            transition: border-color 0.3s;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 8px rgba(102, 126, 234, 0.2);
-        }
-
         .boton-grupo {
             display: flex;
             gap: 10px;
@@ -106,13 +81,14 @@
             cursor: not-allowed;
         }
 
-        .btn-limpiar {
-            background: #f0f0f0;
-            color: #333;
+        .btn-detener {
+            background: #ff6b6b;
+            color: white;
         }
 
-        .btn-limpiar:hover {
-            background: #e0e0e0;
+        .btn-detener:hover {
+            background: #ee5a52;
+            transform: translateY(-3px);
         }
 
         .estado {
@@ -158,6 +134,15 @@
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
+        }
+
+        #video {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 15px;
+            border: 3px solid #667eea;
+            margin: 20px auto;
+            display: block;
         }
 
         .distancia-container {
@@ -220,6 +205,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            font-size: 13px;
         }
 
         .dato-label {
@@ -230,21 +216,7 @@
         .dato-valor {
             color: #333;
             font-family: monospace;
-            font-size: 13px;
-        }
-
-        .indicador-precision {
-            background: #fff9e6;
-            border-left: 4px solid #ffa500;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 15px 0;
-            font-size: 13px;
-            color: #333;
-        }
-
-        .indicador-precision strong {
-            color: #ff9800;
+            word-break: break-all;
         }
 
         .estado-activo {
@@ -262,6 +234,20 @@
             50% { opacity: 0.5; }
         }
 
+        .indicador-precision {
+            background: #fff9e6;
+            border-left: 4px solid #ffa500;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .indicador-precision strong {
+            color: #ff9800;
+        }
+
         .monitoreo-activo {
             background: #eef;
             border-left: 4px solid #667eea;
@@ -271,39 +257,37 @@
             font-size: 13px;
             color: #555;
         }
+
+        canvas {
+            display: none;
+        }
     </style>
 </head>
 <body>
     <div class="contenedor">
-        <h1>📏 Calcular Distancia</h1>
+        <h1>📸 Escanear QR</h1>
 
         <div class="instrucciones">
             <strong>Cómo funciona:</strong><br>
-            1. Pega el código que recibiste<br>
-            2. Haz clic en "Obtener Mi Ubicación"<br>
-            3. Se calculará la distancia automáticamente<br>
-            4. Se actualizará cada 2 segundos
-        </div>
-
-        <div class="input-grupo">
-            <label for="codigo">Código del otro dispositivo:</label>
-            <input 
-                type="text" 
-                id="codigo" 
-                placeholder="Ej: LOC_1234567890_abc123def"
-            >
+            1. Haz clic en "Iniciar Cámara"<br>
+            2. Escanea el código QR del otro dispositivo<br>
+            3. Autoriza tu ubicación<br>
+            4. Se calculará automáticamente la distancia
         </div>
 
         <div id="estado" class="estado"></div>
 
         <div class="boton-grupo">
-            <button class="btn-principal" id="btnObtener" onclick="obtenerMiUbicacion()">
-                📍 Obtener Mi Ubicación
+            <button class="btn-principal" id="btnCamara" onclick="iniciarCamara()">
+                📷 Iniciar Cámara
             </button>
-            <button class="btn-limpiar" id="btnLimpiar" onclick="limpiar()">
-                Limpiar
+            <button class="btn-detener" id="btnDetener" onclick="detenerCamara()" disabled>
+                Detener
             </button>
         </div>
+
+        <video id="video" playsinline></video>
+        <canvas id="canvas"></canvas>
 
         <div id="distanciaContainer" class="distancia-container">
             <div class="label-distancia">Distancia hasta el otro dispositivo:</div>
@@ -319,26 +303,95 @@
     </div>
 
     <script>
-        let miUbicacionActiva = false;
-        let intervaloActualizacion = null;
-        let miCoordenadas = null;
+        let camaraActiva = false;
+        let intervaloUbicacion = null;
+        let misCoordenadas = null;
+        let coordenadas_otro = null;
+        let stream = null;
+
+        function iniciarCamara() {
+            camaraActiva = true;
+            document.getElementById('btnCamara').disabled = true;
+            document.getElementById('btnDetener').disabled = false;
+            mostrarEstado('<span class="spinner"></span>Iniciando cámara...', 'cargando');
+
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                .then(s => {
+                    stream = s;
+                    document.getElementById('video').srcObject = stream;
+                    document.getElementById('video').onloadedmetadata = () => {
+                        document.getElementById('video').play();
+                        escanearQR();
+                    };
+                })
+                .catch(err => {
+                    mostrarEstado('Error al acceder a la cámara: ' + err.message, 'error');
+                    camaraActiva = false;
+                    document.getElementById('btnCamara').disabled = false;
+                    document.getElementById('btnDetener').disabled = true;
+                });
+        }
+
+        function escanearQR() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            const escanear = () => {
+                if (!camaraActiva) return;
+
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, canvas.width, canvas.height);
+
+                if (code) {
+                    procesarQR(code.data);
+                    return; // Detener escaneo una vez encontrado
+                }
+
+                requestAnimationFrame(escanear);
+            };
+
+            escanear();
+        }
+
+        function procesarQR(datos) {
+            try {
+                // Extraer parámetros de la URL
+                const url = new URL(datos, window.location.origin);
+                const lat = parseFloat(url.searchParams.get('lat'));
+                const lon = parseFloat(url.searchParams.get('lon'));
+                const acc = parseInt(url.searchParams.get('acc'));
+
+                if (!lat || !lon) {
+                    mostrarEstado('Código QR inválido', 'error');
+                    return;
+                }
+
+                coordenadas_otro = {
+                    latitud: lat,
+                    longitud: lon,
+                    precision: acc
+                };
+
+                detenerCamara();
+                mostrarEstado('<span class="spinner"></span>Obteniendo tu ubicación...', 'cargando');
+
+                // Obtener ubicación del usuario actual
+                obtenerMiUbicacion();
+            } catch (e) {
+                mostrarEstado('Error al procesar QR: ' + e.message, 'error');
+            }
+        }
 
         function obtenerMiUbicacion() {
-            const codigo = document.getElementById('codigo').value.trim();
-
-            if (!codigo) {
-                mostrarEstado('Por favor ingresa el código', 'error');
-                return;
-            }
-
             if (!navigator.geolocation) {
                 mostrarEstado('Tu navegador no soporta geolocalización', 'error');
                 return;
             }
-
-            miUbicacionActiva = true;
-            document.getElementById('btnObtener').disabled = true;
-            mostrarEstado('<span class="spinner"></span>Obteniendo tu ubicación...', 'cargando');
 
             const opciones = {
                 enableHighAccuracy: true,
@@ -349,8 +402,8 @@
             const obtener = () => {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
-                        miCoordenadas = position.coords;
-                        calcularDistancia(codigo, miCoordenadas);
+                        misCoordenadas = position.coords;
+                        calcularDistancia();
                     },
                     (error) => {
                         mostrarEstado('Error: ' + error.message, 'error');
@@ -360,32 +413,17 @@
             };
 
             obtener();
-
-            // Actualizar cada 2 segundos
-            if (intervaloActualizacion) clearInterval(intervaloActualizacion);
-            intervaloActualizacion = setInterval(obtener, 2000);
+            intervaloUbicacion = setInterval(obtener, 2000);
         }
 
-        function calcularDistancia(codigo, misCoordenadas) {
-            // Obtener ubicación del otro dispositivo
-            const datosOtro = localStorage.getItem('ubicacion_compartida_' + codigo);
-
-            if (!datosOtro) {
-                mostrarEstado('⚠️ No se encontró el código. Verifica que sea correcto y que el otro dispositivo esté compartiendo.', 'error');
-                return;
-            }
-
-            const ubicacion = JSON.parse(datosOtro);
-            const latOtro = ubicacion.latitud;
-            const lonOtro = ubicacion.longitud;
-
+        function calcularDistancia() {
             const latMio = misCoordenadas.latitude;
             const lonMio = misCoordenadas.longitude;
+            const latOtro = coordenadas_otro.latitud;
+            const lonOtro = coordenadas_otro.longitud;
 
-            // Fórmula de Haversine para calcular distancia entre dos puntos
             const distancia = calcularHaversine(latMio, lonMio, latOtro, lonOtro);
-
-            mostrarDistancia(distancia, misCoordenadas, ubicacion);
+            mostrarResultado(distancia);
         }
 
         function calcularHaversine(lat1, lon1, lat2, lon2) {
@@ -397,12 +435,10 @@
                 Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
                 Math.sin(dLon / 2) * Math.sin(dLon / 2);
             const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-            const distancia = R * c;
-
-            return distancia;
+            return R * c;
         }
 
-        function mostrarDistancia(distancia, misCoordenadas, ubicacionOtra) {
+        function mostrarResultado(distancia) {
             const estado = document.getElementById('estado');
             estado.classList.remove('cargando', 'error');
             estado.classList.add('mostrar', 'exito');
@@ -411,7 +447,6 @@
             const distanciaContainer = document.getElementById('distanciaContainer');
             distanciaContainer.classList.add('mostrar');
 
-            // Mostrar distancia
             let valorDistancia;
             if (distancia < 1000) {
                 valorDistancia = Math.round(distancia) + ' m';
@@ -440,15 +475,15 @@
                 <h4 style="color: #333; margin-top: 20px; margin-bottom: 15px;">📍 Ubicación del otro:</h4>
                 <div class="dato-item">
                     <span class="dato-label">Latitud:</span>
-                    <span class="dato-valor">${ubicacionOtra.latitud.toFixed(8)}</span>
+                    <span class="dato-valor">${coordenadas_otro.latitud.toFixed(8)}</span>
                 </div>
                 <div class="dato-item">
                     <span class="dato-label">Longitud:</span>
-                    <span class="dato-valor">${ubicacionOtra.longitud.toFixed(8)}</span>
+                    <span class="dato-valor">${coordenadas_otro.longitud.toFixed(8)}</span>
                 </div>
                 <div class="dato-item">
                     <span class="dato-label">Precisión:</span>
-                    <span class="dato-valor">±${Math.round(ubicacionOtra.precision)} m</span>
+                    <span class="dato-valor">±${coordenadas_otro.precision} m</span>
                 </div>
 
                 <h4 style="color: #333; margin-top: 20px; margin-bottom: 15px;">📊 Estadísticas:</h4>
@@ -464,16 +499,14 @@
 
             document.getElementById('detalles').innerHTML = detalles;
 
-            // Mostrar indicador de precisión
-            const precision = Math.max(misCoordenadas.accuracy, ubicacionOtra.precision);
+            const precision = Math.max(misCoordenadas.accuracy, coordenadas_otro.precision);
             const indicador = document.getElementById('indicadorPrecision');
-            
-            let mensajePrecision = `<div class="indicador-precision">
-                <strong>⚠️ Precisión: ±${Math.round(precision)} metros</strong><br>
-                La distancia puede variar dentro de este rango debido a la precisión del GPS.
-            </div>`;
-
-            indicador.innerHTML = mensajePrecision;
+            indicador.innerHTML = `
+                <div class="indicador-precision">
+                    <strong>⚠️ Precisión: ±${Math.round(precision)} metros</strong><br>
+                    La distancia puede variar dentro de este rango debido a la precisión del GPS.
+                </div>
+            `;
         }
 
         function mostrarEstado(mensaje, tipo) {
@@ -482,23 +515,20 @@
             estado.className = 'estado mostrar ' + tipo;
         }
 
-        function limpiar() {
-            miUbicacionActiva = false;
-            if (intervaloActualizacion) {
-                clearInterval(intervaloActualizacion);
-                intervaloActualizacion = null;
+        function detenerCamara() {
+            camaraActiva = false;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
             }
-            document.getElementById('btnObtener').disabled = false;
-            document.getElementById('codigo').value = '';
-            document.getElementById('estado').classList.remove('mostrar');
-            document.getElementById('distanciaContainer').classList.remove('mostrar');
-            document.getElementById('indicadorPrecision').innerHTML = '';
-        }
+            document.getElementById('video').style.display = 'none';
+            document.getElementById('btnCamara').disabled = false;
+            document.getElementById('btnDetener').disabled = true;
 
-        // Permitir envío con Enter
-        document.getElementById('codigo').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') obtenerMiUbicacion();
-        });
+            if (intervaloUbicacion) {
+                clearInterval(intervaloUbicacion);
+                intervaloUbicacion = null;
+            }
+        }
     </script>
 </body>
 </html>

@@ -107,16 +107,8 @@
             border-radius: 20px;
             font-size: 12px;
             font-weight: 600;
-        }
-        
-        .status-badge.conectado {
             background: #d4edda;
             color: #155724;
-        }
-        
-        .status-badge.desconectado {
-            background: #f8d7da;
-            color: #721c24;
         }
         
         .info-item {
@@ -125,7 +117,6 @@
             padding: 10px 0;
             border-bottom: 1px solid #f0f0f0;
             font-size: 14px;
-            align-items: center;
         }
         
         .info-item:last-child {
@@ -142,8 +133,6 @@
             font-family: 'Courier New', monospace;
             font-weight: 600;
             word-break: break-all;
-            max-width: 50%;
-            text-align: right;
         }
         
         .map-button {
@@ -184,22 +173,6 @@
             font-size: 16px;
             line-height: 1.6;
         }
-        
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #666;
-        }
-        
-        .spinner {
-            display: inline-block;
-            animation: spin 1s linear infinite;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
     </style>
 </head>
 <body>
@@ -212,11 +185,6 @@
         <div class="controls">
             <button class="btn primary" onclick="refrescar()">🔄 Refrescar ahora</button>
             <button class="btn" onclick="limpiarDatos()">🗑️ Limpiar datos</button>
-            <span id="estadoConexion" style="padding: 10px 16px; color: #666;">Conectando...</span>
-        </div>
-        
-        <div id="loading" class="loading" style="display:none;">
-            <span class="spinner">⏳</span> Cargando ubicaciones...
         </div>
         
         <div id="listaUbicaciones" class="grid">
@@ -224,98 +192,44 @@
                 <div class="empty-state-icon">📍</div>
                 <div class="empty-state-text">
                     <p><strong>Esperando ubicaciones...</strong></p>
-                    <p>Comparte el link "enviar-ubicacion-v2.html" para que otros compartan su ubicación.</p>
+                    <p>Abre "compartir-ubicacion.html" en otro navegador/dispositivo y autoriza la ubicación.</p>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        // 🔴 CONFIGURACIÓN
-        const SUPABASE_URL = "https://hnsuhmjgnywbycqgztzo.supabase.co";
-        const SUPABASE_KEY = "sb_publishable_PfKAuyZ-R_L-KvdPfcJcyA_uckWf2l3";
-        const TABLE_NAME = "ubicacion";
-
-        let ubicacionesActuales = {};
-        let ultimoId = 0;
-
-        async function cargarUbicaciones() {
-            document.getElementById('loading').style.display = 'block';
-            document.getElementById('estadoConexion').textContent = '⏳ Sincronizando...';
-            
-            try {
-                const response = await fetch(
-                    `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*&order=hora_unix.desc&limit=200`,
-                    {
-                        headers: {
-                            'apikey': SUPABASE_KEY,
-                            'Authorization': `Bearer ${SUPABASE_KEY}`
-                        }
-                    }
-                );
-
-                if (!response.ok) {
-                    throw new Error(`Error ${response.status}`);
-                }
-
-                const data = await response.json();
-                
-                ubicacionesActuales = {};
-                
-                // Agrupar por usuario_id y tomar el más reciente
-                if (data && data.length > 0) {
-                    for (const registro of data) {
-                        if (!ubicacionesActuales[registro.usuario_id]) {
-                            ubicacionesActuales[registro.usuario_id] = registro;
-                            ultimoId = Math.max(ultimoId, registro.id);
-                        }
-                    }
-                }
-
-                renderizarUbicaciones();
-                document.getElementById('loading').style.display = 'none';
-                document.getElementById('estadoConexion').textContent = '✓ Conectado';
-                document.getElementById('estadoConexion').style.color = '#28a745';
-            } catch (err) {
-                console.error('Error de conexión:', err);
-                document.getElementById('loading').style.display = 'none';
-                document.getElementById('estadoConexion').textContent = '✗ Error de conexión: ' + err.message;
-                document.getElementById('estadoConexion').style.color = '#dc3545';
-            }
-        }
-
-        function renderizarUbicaciones() {
+        function cargarUbicaciones() {
             const container = document.getElementById('listaUbicaciones');
-            const usuarios = Object.keys(ubicacionesActuales);
-            
-            if (usuarios.length === 0) {
+            const usuarios = {};
+
+            // Buscar todas las ubicaciones guardadas en localStorage
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                
+                if (key.startsWith('ultima_ubicacion_')) {
+                    const usuarioId = key.replace('ultima_ubicacion_', '');
+                    const datos = JSON.parse(localStorage.getItem(key));
+                    usuarios[usuarioId] = datos;
+                }
+            }
+
+            if (Object.keys(usuarios).length === 0) {
                 container.innerHTML = `
                     <div class="empty-state">
                         <div class="empty-state-icon">📍</div>
                         <div class="empty-state-text">
                             <p><strong>Esperando ubicaciones...</strong></p>
-                            <p>Comparte el link "enviar-ubicacion-v2.html" para que otros compartan su ubicación.</p>
+                            <p>Abre "compartir-ubicacion.html" en otro navegador/dispositivo y autoriza la ubicación.</p>
                         </div>
                     </div>
                 `;
                 return;
             }
-            
+
             container.innerHTML = '';
-            
-            for (const usuarioId of usuarios) {
-                const datos = ubicacionesActuales[usuarioId];
-                const ahora = Date.now();
-                const hace = ahora - datos.hora_unix;
-                
-                let estadoTexto = '✓ En vivo';
-                let estadoClase = 'conectado';
-                
-                if (hace > 30000) {
-                    estadoTexto = '⏱️ Última act. hace ' + Math.round(hace / 1000) + 's';
-                    estadoClase = 'desconectado';
-                }
-                
+
+            for (const [usuarioId, datos] of Object.entries(usuarios)) {
                 const mapsLink = `https://www.google.com/maps?q=${datos.latitud},${datos.longitud}`;
                 
                 const card = document.createElement('div');
@@ -323,31 +237,23 @@
                 card.innerHTML = `
                     <div class="card-header">
                         <div class="card-title">📱 ${usuarioId}</div>
-                        <span class="status-badge ${estadoClase}">${estadoTexto}</span>
+                        <span class="status-badge">✓ En vivo</span>
                     </div>
                     
                     <div class="info-item">
                         <span class="label">Latitud</span>
-                        <span class="value">${datos.latitud.toFixed(8)}</span>
+                        <span class="value">${datos.latitud}</span>
                     </div>
                     <div class="info-item">
                         <span class="label">Longitud</span>
-                        <span class="value">${datos.longitud.toFixed(8)}</span>
+                        <span class="value">${datos.longitud}</span>
                     </div>
                     <div class="info-item">
                         <span class="label">Precisión</span>
-                        <span class="value">${Math.round(datos.precision)} m</span>
+                        <span class="value">${datos.precision} m</span>
                     </div>
                     <div class="info-item">
-                        <span class="label">Altitud</span>
-                        <span class="value">${datos.altitud ? Math.round(datos.altitud) + ' m' : 'N/A'}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Velocidad</span>
-                        <span class="value">${datos.velocidad ? Math.round(datos.velocidad * 3.6) + ' km/h' : 'N/A'}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Actualización</span>
+                        <span class="label">Última actualización</span>
                         <span class="value">${datos.timestamp}</span>
                     </div>
                     
@@ -362,36 +268,25 @@
             cargarUbicaciones();
         }
 
-        async function limpiarDatos() {
-            if (!confirm('¿Eliminar TODOS los datos de ubicación? Esta acción no se puede deshacer.')) return;
+        function limpiarDatos() {
+            if (!confirm('¿Eliminar TODOS los datos de ubicación?')) return;
             
-            try {
-                const response = await fetch(
-                    `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?id=gt.0`,
-                    {
-                        method: 'DELETE',
-                        headers: {
-                            'apikey': SUPABASE_KEY,
-                            'Authorization': `Bearer ${SUPABASE_KEY}`
-                        }
-                    }
-                );
-
-                if (response.ok) {
-                    alert('✓ Todos los datos han sido eliminados');
-                    cargarUbicaciones();
-                } else {
-                    alert('Error al eliminar datos');
+            const keysToDelete = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('ubicaciones_') || key.startsWith('ultima_ubicacion_')) {
+                    keysToDelete.push(key);
                 }
-            } catch (err) {
-                console.error('Error:', err);
-                alert('Error: ' + err.message);
             }
+            
+            keysToDelete.forEach(key => localStorage.removeItem(key));
+            alert('✓ Datos eliminados');
+            cargarUbicaciones();
         }
 
-        // Cargar al iniciar y refrescar cada 3 segundos
+        // Cargar al iniciar y refrescar cada 2 segundos
         cargarUbicaciones();
-        setInterval(cargarUbicaciones, 3000);
+        setInterval(cargarUbicaciones, 2000);
     </script>
 </body>
 </html>

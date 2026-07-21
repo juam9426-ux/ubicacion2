@@ -3,170 +3,265 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rastreador de Dispositivos</title>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js"></script>
+    <title>Dashboard de Ubicación - Papás</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
-            padding: 20px;
         }
-        
+        .navbar h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .navbar-info {
+            font-size: 13px;
+            opacity: 0.9;
+        }
         .container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        #map {
+            height: 600px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .card {
             background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            padding: 40px;
-            max-width: 600px;
-            width: 100%;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            border: 1px solid #e9ecef;
         }
-        
-        h1 {
-            color: #333;
-            margin-bottom: 10px;
-            text-align: center;
-            font-size: 28px;
-        }
-        
-        .subtitle {
-            color: #666;
-            margin-bottom: 30px;
-            text-align: center;
+        .card h3 {
             font-size: 14px;
-        }
-        
-        .icon {
-            font-size: 50px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        .dispositivos {
-            margin-top: 20px;
-        }
-        
-        .dispositivo {
-            background: #f8f9fa;
-            border: 2px solid #667eea;
-            border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 15px;
-            animation: slideIn 0.5s ease-out;
-        }
-        
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        .dispositivo-id {
-            font-weight: bold;
+            font-weight: 600;
+            text-transform: uppercase;
             color: #667eea;
-            margin-bottom: 10px;
-            font-size: 14px;
+            margin-bottom: 1rem;
         }
-        
-        .distancia {
-            font-size: 56px;
-            font-weight: bold;
-            color: #28a745;
-            text-align: center;
-            margin: 20px 0;
-        }
-        
-        .distancia-label {
-            text-align: center;
-            color: #666;
-            font-size: 14px;
-            margin-bottom: 15px;
-        }
-        
-        .coordenadas {
+        .child-item {
             background: white;
-            padding: 15px;
-            border-radius: 8px;
-            font-family: monospace;
-            font-size: 12px;
-            line-height: 1.8;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+        }
+        .child-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+        .child-item.active {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        .child-name {
+            font-weight: 600;
+            font-size: 15px;
             color: #333;
-            margin-bottom: 10px;
+            margin-bottom: 0.5rem;
         }
-        
-        .tiempo {
-            color: #999;
+        .child-status {
             font-size: 12px;
-            text-align: right;
+            color: #888;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
-        
-        .mapa-btn {
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4caf50;
+        }
+        .status-dot.offline {
+            background: #f44336;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 13px;
+        }
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        .info-label {
+            color: #888;
+            font-weight: 600;
+        }
+        .info-value {
+            color: #333;
+            font-weight: 500;
+            font-family: 'Courier New', monospace;
+        }
+        .button-group {
+            display: flex;
+            gap: 0.75rem;
+        }
+        button {
+            flex: 1;
+            padding: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
             background: #667eea;
             color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 13px;
-            width: 100%;
-            margin-top: 10px;
         }
-        
-        .mapa-btn:hover {
-            background: #764ba2;
+        .btn-primary:hover {
+            background: #5568d3;
         }
-        
-        .estado {
-            text-align: center;
-            padding: 40px 20px;
+        .btn-secondary {
+            background: #ecf0f1;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #d5dbdb;
+        }
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+        .history {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .history-item {
+            padding: 0.5rem 0;
+            font-size: 12px;
             color: #666;
+            border-bottom: 1px solid #f0f0f0;
         }
-        
-        .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #667eea;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
+        .history-item:last-child {
+            border-bottom: none;
         }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 1rem;
+        }
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .accuracy-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: #f0f4ff;
+            color: #667eea;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .speed-indicator {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: #fff3e0;
+            color: #f57c00;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            #map {
+                height: 400px;
+            }
+            .sidebar {
+                flex-direction: row;
+            }
+        }
+        @media (max-width: 600px) {
+            .navbar {
+                flex-direction: column;
+                text-align: center;
+            }
+            .navbar h1 {
+                margin-bottom: 0.5rem;
+            }
         }
     </style>
 </head>
 <body>
+    <div class="navbar">
+        <div>
+            <h1>👨‍👩‍👧 Dashboard de Ubicación</h1>
+            <div class="navbar-info">Control parental en tiempo real</div>
+        </div>
+        <div class="navbar-info" id="serverStatus">● Conectando...</div>
+    </div>
+
     <div class="container">
-        <div class="icon">🗺️</div>
-        <h1>Rastreador de Dispositivos</h1>
-        <p class="subtitle">Dispositivos conectados</p>
-        
-        <div id="contenido" class="estado">
-            <div class="spinner"></div>
-            <p>Esperando dispositivos...</p>
+        <div id="map"></div>
+
+        <div class="sidebar">
+            <div class="card">
+                <h3>📱 Hijos en Línea</h3>
+                <div id="childrenList"></div>
+            </div>
+
+            <div class="card" id="detailsCard" style="display: none;">
+                <h3>ℹ️ Detalles</h3>
+                <div id="details"></div>
+                <div class="button-group" style="margin-top: 1rem;">
+                    <button class="btn-primary" onclick="centerMap()">📍 Centrar</button>
+                    <button class="btn-secondary" onclick="showHistory()">📜 Historial</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>📜 Historial Reciente</h3>
+                <div class="history" id="history"></div>
+            </div>
         </div>
     </div>
 
-    <script>
-        // Configuración de Firebase (misma que en HTML 1)
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getDatabase, ref, onValue, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
         const firebaseConfig = {
             apiKey: "AIzaSyBBwZ9b4BzT0vYw1wdddrWHCDCnowEw3Xc",
             authDomain: "ubciccion.firebaseapp.com",
@@ -174,95 +269,186 @@
             storageBucket: "ubciccion.firebasestorage.app",
             messagingSenderId: "352142431346",
             appId: "1:352142431346:web:49868cac661f25a1b4deeb",
-            databaseURL: "https://ubciccion-default-rtdb.firebaseio.com"
         };
 
-        const app = firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
 
-        let dispositivos = {};
-        let miUbicacion = null;
+        // Inicializar mapa
+        const map = L.map('map').setView([0, 0], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
 
-        function inicializar() {
-            // Obtener mi ubicación
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    function(position) {
-                        miUbicacion = {
-                            lat: position.coords.latitude,
-                            lon: position.coords.longitude
-                        };
-                        mostrarDispositivos();
-                    },
-                    function(error) {}
-                );
-            }
+        let markers = {};
+        let selectedChild = null;
+        let locationHistory = [];
 
-            // Escuchar cambios en tiempo real desde Firebase
-            db.ref('ubicaciones').on('value', function(snapshot) {
-                dispositivos = {};
-                snapshot.forEach(function(childSnapshot) {
-                    const data = childSnapshot.val();
-                    dispositivos[data.id] = {
-                        id: data.id,
-                        lat: data.lat,
-                        lon: data.lon,
-                        precision: data.precision,
-                        hora: new Date(data.hora).toLocaleString('es-ES')
-                    };
-                });
-                mostrarDispositivos();
-            });
-        }
-
-        function mostrarDispositivos() {
-            const contenido = document.getElementById('contenido');
+        // Escuchar cambios en tiempo real
+        const trackingRef = ref(database, 'tracking');
+        onValue(trackingRef, (snapshot) => {
+            const data = snapshot.val() || {};
             
-            if (Object.keys(dispositivos).length === 0) {
-                contenido.innerHTML = `<div class="estado"><div class="spinner"></div><p>Esperando...</p></div>`;
+            if (Object.keys(data).length === 0) {
+                document.getElementById('childrenList').innerHTML = '<div class="alert alert-info">Sin dispositivos activos</div>';
+                document.getElementById('serverStatus').textContent = '● Sin datos';
                 return;
             }
 
-            let html = '<div class="dispositivos">';
+            document.getElementById('serverStatus').textContent = '● En línea';
+            document.getElementById('childrenList').innerHTML = '';
 
-            for (const id in dispositivos) {
-                const dev = dispositivos[id];
-                let distancia = miUbicacion ? calcularDistancia(miUbicacion.lat, miUbicacion.lon, dev.lat, dev.lon) : 0;
-                
-                const urlMapa = `https://www.google.com/maps?q=${dev.lat},${dev.lon}`;
+            Object.entries(data).forEach(([userId, location]) => {
+                updateChild(userId, location);
+            });
+        });
 
-                html += `
-                    <div class="dispositivo">
-                        <div class="dispositivo-id">${dev.id}</div>
-                        <div class="distancia-label">Distancia</div>
-                        <div class="distancia">${Math.round(distancia)} m</div>
-                        <div class="coordenadas">
-                            <div>📍 ${dev.lat.toFixed(6)}, ${dev.lon.toFixed(6)}</div>
-                            <div>Precisión: ±${dev.precision.toFixed(0)}m</div>
-                        </div>
-                        <div class="tiempo">${dev.hora}</div>
-                        <a href="${urlMapa}" target="_blank"><button class="mapa-btn">📍 Ver en Maps</button></a>
+        function updateChild(userId, location) {
+            const { latitude, longitude, accuracy, speed, timestamp, lastUpdate, altitude } = location;
+
+            // Crear o actualizar marcador en mapa
+            if (markers[userId]) {
+                markers[userId].setLatLng([latitude, longitude]);
+            } else {
+                const marker = L.circleMarker([latitude, longitude], {
+                    radius: 10,
+                    fillColor: '#667eea',
+                    color: '#764ba2',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map);
+
+                marker.bindPopup(`
+                    <div style="font-size: 12px;">
+                        <strong>${userId}</strong><br>
+                        Lat: ${latitude.toFixed(4)}<br>
+                        Lng: ${longitude.toFixed(4)}<br>
+                        Precisión: ${Math.round(accuracy)}m
                     </div>
-                `;
+                `);
+
+                markers[userId] = marker;
             }
 
-            html += '</div>';
-            contenido.innerHTML = html;
+            // Agregar círculo de precisión
+            if (markers[userId + '_circle']) {
+                map.removeLayer(markers[userId + '_circle']);
+            }
+            const circle = L.circle([latitude, longitude], {
+                radius: accuracy,
+                color: '#667eea',
+                weight: 1,
+                opacity: 0.3,
+                fillOpacity: 0.1
+            }).addTo(map);
+            markers[userId + '_circle'] = circle;
+
+            // Actualizar lista de niños
+            const childElement = document.createElement('div');
+            childElement.className = 'child-item' + (selectedChild === userId ? ' active' : '');
+            childElement.onclick = () => selectChild(userId, location);
+            childElement.innerHTML = `
+                <div class="child-name">${userId}</div>
+                <div class="child-status">
+                    <span class="status-dot"></span>
+                    En línea hace ${getTimeAgo(timestamp)}
+                </div>
+            `;
+            document.getElementById('childrenList').appendChild(childElement);
+
+            // Agregar al historial
+            locationHistory.unshift({
+                userId,
+                latitude,
+                longitude,
+                timestamp: new Date(timestamp).toLocaleTimeString('es-ES'),
+                speed,
+                accuracy
+            });
+            if (locationHistory.length > 50) locationHistory.pop();
+
+            updateHistoryUI();
         }
 
-        function calcularDistancia(lat1, lon1, lat2, lon2) {
-            const R = 6371000;
-            const rad = Math.PI / 180;
-            const dLat = (lat2 - lat1) * rad;
-            const dLon = (lon2 - lon1) * rad;
-            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) *
-                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-            return R * c;
+        function selectChild(userId, location) {
+            selectedChild = userId;
+            const { latitude, longitude, accuracy, speed, altitude, lastUpdate } = location;
+
+            // Centrar mapa
+            map.setView([latitude, longitude], 15);
+            markers[userId].openPopup();
+
+            // Mostrar detalles
+            document.getElementById('detailsCard').style.display = 'block';
+            document.getElementById('details').innerHTML = `
+                <div class="info-row">
+                    <span class="info-label">ID:</span>
+                    <span class="info-value">${userId}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Latitud:</span>
+                    <span class="info-value">${latitude.toFixed(6)}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Longitud:</span>
+                    <span class="info-value">${longitude.toFixed(6)}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Precisión:</span>
+                    <span class="info-value"><span class="accuracy-badge">${Math.round(accuracy)} m</span></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Altitud:</span>
+                    <span class="info-value">${altitude ? Math.round(altitude) + ' m' : 'N/A'}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Velocidad:</span>
+                    <span class="info-value"><span class="speed-indicator">${Math.round(speed || 0)} km/h</span></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Actualizado:</span>
+                    <span class="info-value">${lastUpdate}</span>
+                </div>
+            `;
+
+            // Actualizar lista visualmente
+            document.querySelectorAll('.child-item').forEach(el => el.classList.remove('active'));
+            event.target.closest('.child-item').classList.add('active');
         }
 
-        window.addEventListener('load', inicializar);
+        function updateHistoryUI() {
+            const historyDiv = document.getElementById('history');
+            historyDiv.innerHTML = locationHistory.slice(0, 10).map(item => `
+                <div class="history-item">
+                    <strong>${item.userId}</strong> - ${item.timestamp}<br>
+                    ${Math.round(item.speed)} km/h | ±${Math.round(item.accuracy)}m
+                </div>
+            `).join('');
+        }
+
+        function getTimeAgo(timestamp) {
+            const seconds = Math.floor((Date.now() - timestamp) / 1000);
+            if (seconds < 60) return 'hace poco';
+            if (seconds < 3600) return 'hace ' + Math.floor(seconds / 60) + ' min';
+            return 'hace ' + Math.floor(seconds / 3600) + ' h';
+        }
+
+        window.centerMap = function() {
+            if (selectedChild && markers[selectedChild]) {
+                const latLng = markers[selectedChild].getLatLng();
+                map.setView([latLng.lat, latLng.lng], 16);
+            }
+        };
+
+        window.showHistory = function() {
+            if (selectedChild) {
+                const childHistory = locationHistory.filter(h => h.userId === selectedChild);
+                alert('Últimas ubicaciones de ' + selectedChild + ':\n\n' + 
+                      childHistory.slice(0, 5).map(h => h.timestamp + ' - ' + h.latitude.toFixed(4) + ', ' + h.longitude.toFixed(4)).join('\n'));
+            }
+        };
     </script>
 </body>
 </html>

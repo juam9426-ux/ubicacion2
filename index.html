@@ -9,45 +9,36 @@
 <style>
 * {
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: Arial, sans-serif;
 }
 
 body {
+    margin: 0;
     min-height: 100vh;
-    background: #f4f5f7;
     display: flex;
     justify-content: center;
     align-items: center;
+    background: #f1f2f5;
+    font-family: Arial, sans-serif;
 }
 
-.container {
+.box {
     width: 95%;
-    max-width: 480px;
+    max-width: 450px;
     background: white;
-    border-radius: 14px;
-    padding: 28px;
-    box-shadow: 0 8px 30px rgba(0,0,0,.12);
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.15);
 }
 
-.logo {
+h1 {
     text-align: center;
-    font-size: 27px;
-    font-weight: bold;
-    margin-bottom: 8px;
+    margin-bottom: 5px;
 }
 
-.subtitle {
+.sub {
     text-align: center;
     color: #777;
     margin-bottom: 25px;
-}
-
-label {
-    display: block;
-    font-weight: bold;
-    margin-bottom: 8px;
 }
 
 input {
@@ -56,75 +47,52 @@ input {
     border: 1px solid #ddd;
     border-radius: 8px;
     font-size: 16px;
-    outline: none;
-}
-
-input:focus {
-    border-color: #ff6b00;
 }
 
 button {
     width: 100%;
-    margin-top: 15px;
+    margin-top: 12px;
     padding: 14px;
     border: 0;
     border-radius: 8px;
     background: #ff6b00;
     color: white;
-    font-size: 16px;
     font-weight: bold;
+    font-size: 16px;
     cursor: pointer;
-}
-
-button:hover {
-    background: #e85f00;
 }
 
 button:disabled {
     opacity: .6;
-    cursor: not-allowed;
 }
 
-.status {
-    margin-top: 18px;
+#estado {
     text-align: center;
+    margin-top: 15px;
     color: #777;
 }
 
-.result {
+#resultado {
     display: none;
-    margin-top: 22px;
-    border-top: 1px solid #eee;
-    padding-top: 20px;
-}
-
-.player {
+    margin-top: 20px;
     background: #f7f7f7;
+    padding: 15px;
     border-radius: 10px;
-    padding: 16px;
 }
 
-.player h2 {
-    margin-bottom: 15px;
-}
-
-.row {
+.fila {
     display: flex;
     justify-content: space-between;
-    gap: 15px;
-    padding: 9px 0;
-    border-bottom: 1px solid #e5e5e5;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #ddd;
 }
 
-.row:last-child {
+.fila:last-child {
     border-bottom: 0;
 }
 
-.key {
-    color: #777;
-}
-
-.value {
+.valor {
     font-weight: bold;
     text-align: right;
     word-break: break-all;
@@ -135,61 +103,53 @@ button:disabled {
 
 <body>
 
-<div class="container">
+<div class="box">
 
 ```
-<div class="logo">FREE FIRE</div>
+<h1>FREE FIRE</h1>
 
-<div class="subtitle">
-    Consulta de jugador
+<div class="sub">
+    Buscar información del jugador
 </div>
 
-<label for="playerId">ID del jugador</label>
-
 <input
-    id="playerId"
+    id="idJugador"
     type="text"
-    placeholder="Introduce el ID"
+    placeholder="Escribe cualquier ID"
     autocomplete="off"
 >
 
-<button id="searchBtn">
-    BUSCAR JUGADOR
+<button id="buscar">
+    BUSCAR
 </button>
 
-<div id="status" class="status"></div>
+<div id="estado"></div>
 
-<div id="result" class="result">
+<div id="resultado">
 
-    <div class="player">
+    <div class="fila">
+        <span>Nickname</span>
+        <span class="valor" id="nickname">-</span>
+    </div>
 
-        <h2 id="nickname">Jugador</h2>
+    <div class="fila">
+        <span>Login ID</span>
+        <span class="valor" id="login">-</span>
+    </div>
 
-        <div class="row">
-            <span class="key">Login ID</span>
-            <span class="value" id="loginId">-</span>
-        </div>
+    <div class="fila">
+        <span>Plataforma</span>
+        <span class="valor" id="plataforma">-</span>
+    </div>
 
-        <div class="row">
-            <span class="key">Plataforma</span>
-            <span class="value" id="platform">-</span>
-        </div>
+    <div class="fila">
+        <span>App ID</span>
+        <span class="valor" id="app">-</span>
+    </div>
 
-        <div class="row">
-            <span class="key">App ID</span>
-            <span class="value" id="appId">-</span>
-        </div>
-
-        <div class="row">
-            <span class="key">Garena UID</span>
-            <span class="value" id="garenaUid">-</span>
-        </div>
-
-        <div class="row">
-            <span class="key">Open ID</span>
-            <span class="value" id="openId">-</span>
-        </div>
-
+    <div class="fila">
+        <span>UID</span>
+        <span class="valor" id="uid">-</span>
     </div>
 
 </div>
@@ -198,123 +158,181 @@ button:disabled {
 </div>
 
 <script>
-const input = document.getElementById("playerId");
-const button = document.getElementById("searchBtn");
-const status = document.getElementById("status");
-const result = document.getElementById("result");
 
-button.addEventListener("click", buscarJugador);
+/*
+====================================================
+PON AQUÍ TU API AUTORIZADA
+====================================================
 
-input.addEventListener("keydown", function(e) {
-    if (e.key === "Enter") {
-        buscarJugador();
+Ejemplo:
+
+https://tu-api.com/player?uid=344455764
+
+El código añadirá automáticamente el ID que
+escriba el usuario.
+*/
+
+const API_URL = "https://TU-API.com/player?uid=";
+
+
+const input = document.getElementById("idJugador");
+const boton = document.getElementById("buscar");
+const estado = document.getElementById("estado");
+const resultado = document.getElementById("resultado");
+
+
+boton.addEventListener("click", buscar);
+
+
+input.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        buscar();
     }
+
 });
 
-async function buscarJugador() {
+
+async function buscar() {
 
     const id = input.value.trim();
 
     if (!id) {
-        status.textContent = "Introduce un ID de jugador.";
-        result.style.display = "none";
+
+        estado.textContent =
+            "Escribe un ID de jugador.";
+
+        resultado.style.display = "none";
+
         return;
     }
 
-    button.disabled = true;
-    status.textContent = "Buscando jugador...";
-    result.style.display = "none";
 
-    /*
-      IMPORTANTE:
+    boton.disabled = true;
 
-      Esta URL corresponde al endpoint que encontraste:
+    estado.textContent =
+        "Buscando jugador...";
 
-      https://pagostore.garena.com/api/auth/get_user_info/multi
+    resultado.style.display = "none";
 
-      No se llama directamente aquí porque PagoStore puede requerir
-      cookies/sesión y políticas CORS.
-
-      Sustituye /api/buscar-jugador por TU backend autorizado.
-    */
 
     try {
 
-        const respuesta = await fetch(
-            "/api/buscar-jugador?id=" + encodeURIComponent(id)
-        );
+        /*
+        AQUÍ SE USA EL ID QUE EL USUARIO ESCRIBIÓ.
+
+        No existe ningún ID fijo.
+        */
+
+        const url =
+            API_URL + encodeURIComponent(id);
+
+
+        const respuesta =
+            await fetch(url);
+
 
         if (!respuesta.ok) {
-            throw new Error("Error HTTP " + respuesta.status);
+
+            throw new Error(
+                "HTTP " + respuesta.status
+            );
+
         }
 
-        const data = await respuesta.json();
 
-        if (!data.player_id) {
-            throw new Error("Jugador no encontrado");
+        const datos =
+            await respuesta.json();
+
+
+        /*
+        Acepta respuestas con:
+
+        {
+            player_id: {
+                nickname: "...",
+                login_id: "...",
+                platform: 4,
+                app_id: 100067,
+                uid: "..."
+            }
         }
 
-        mostrarJugador(data.player_id);
+        o directamente:
+
+        {
+            nickname: "...",
+            login_id: "...",
+            platform: 4
+        }
+        */
+
+        const jugador =
+            datos.player_id || datos;
+
+
+        if (!jugador.nickname &&
+            !jugador.login_id &&
+            !jugador.uid) {
+
+            throw new Error(
+                "Jugador no encontrado"
+            );
+
+        }
+
+
+        document.getElementById("nickname")
+            .textContent =
+            jugador.nickname ?? "-";
+
+
+        document.getElementById("login")
+            .textContent =
+            jugador.login_id ?? "-";
+
+
+        document.getElementById("plataforma")
+            .textContent =
+            jugador.platform ?? "-";
+
+
+        document.getElementById("app")
+            .textContent =
+            jugador.app_id ?? "-";
+
+
+        document.getElementById("uid")
+            .textContent =
+            jugador.uid ??
+            jugador.garena_uid ??
+            "-";
+
+
+        resultado.style.display =
+            "block";
+
+
+        estado.textContent =
+            "Jugador encontrado.";
+
 
     } catch (error) {
 
-        /*
-          Datos de demostración para probar la interfaz.
-          Puedes eliminarlos cuando conectes tu backend.
-        */
+        estado.textContent =
+            "No se pudo encontrar el jugador.";
 
-        if (id === "344455764") {
 
-            mostrarJugador({
-                id_login: true,
-                login_id: "344455764",
-                platform: 4,
-                garena_uid: null,
-                nickname: "Uriel854256O",
-                open_id: "a6f4c2b00f151f37d8526268524fde89",
-                app_id: 100067,
-                uid: null
-            });
-
-        } else {
-
-            status.textContent =
-                "No se pudo consultar el jugador. " +
-                "Conecta el endpoint autorizado de tu servidor.";
-
-        }
+        console.error(error);
 
     } finally {
 
-        button.disabled = false;
+        boton.disabled = false;
 
     }
+
 }
 
-function mostrarJugador(player) {
-
-    status.textContent = "Jugador encontrado.";
-
-    document.getElementById("nickname").textContent =
-        player.nickname || "Sin nombre";
-
-    document.getElementById("loginId").textContent =
-        player.login_id ?? "-";
-
-    document.getElementById("platform").textContent =
-        player.platform ?? "-";
-
-    document.getElementById("appId").textContent =
-        player.app_id ?? "-";
-
-    document.getElementById("garenaUid").textContent =
-        player.garena_uid ?? "null";
-
-    document.getElementById("openId").textContent =
-        player.open_id ?? "-";
-
-    result.style.display = "block";
-}
 </script>
 
 </body>

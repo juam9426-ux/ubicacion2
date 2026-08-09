@@ -1,435 +1,321 @@
 <!DOCTYPE html>
+
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Garena Pagostore - ID Lookup</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Fire - Buscar jugador</title>
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
 
-        .container {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 600px;
-            width: 100%;
-            padding: 40px;
-        }
+body {
+    min-height: 100vh;
+    background: #f4f5f7;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
 
-        h1 {
-            color: #333;
-            margin-bottom: 8px;
-            font-size: 28px;
-        }
+.container {
+    width: 95%;
+    max-width: 480px;
+    background: white;
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.12);
+}
 
-        .subtitle {
-            color: #666;
-            margin-bottom: 30px;
-            font-size: 14px;
-        }
+.logo {
+    text-align: center;
+    font-size: 27px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
 
-        .search-group {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 30px;
-        }
+.subtitle {
+    text-align: center;
+    color: #777;
+    margin-bottom: 25px;
+}
 
-        input {
-            flex: 1;
-            padding: 12px 16px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 16px;
-            transition: border-color 0.3s;
-        }
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
 
-        input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
+input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+    outline: none;
+}
 
-        button {
-            padding: 12px 24px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
+input:focus {
+    border-color: #ff6b00;
+}
 
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
-        }
+button {
+    width: 100%;
+    margin-top: 15px;
+    padding: 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #ff6b00;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
 
-        button:active {
-            transform: translateY(0);
-        }
+button:hover {
+    background: #e85f00;
+}
 
-        .loading {
-            display: none;
-            text-align: center;
-            padding: 20px;
-        }
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
 
-        .spinner {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #667eea;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
+.status {
+    margin-top: 18px;
+    text-align: center;
+    color: #777;
+}
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+.result {
+    display: none;
+    margin-top: 22px;
+    border-top: 1px solid #eee;
+    padding-top: 20px;
+}
 
-        .result {
-            display: none;
-            background: #f8f9fa;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
+.player {
+    background: #f7f7f7;
+    border-radius: 10px;
+    padding: 16px;
+}
 
-        .result.show {
-            display: block;
-            animation: slideIn 0.3s ease-out;
-        }
+.player h2 {
+    margin-bottom: 15px;
+}
 
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
+.row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 9px 0;
+    border-bottom: 1px solid #e5e5e5;
+}
 
-        .player-card {
-            display: flex;
-            gap: 20px;
-            align-items: flex-start;
-        }
+.row:last-child {
+    border-bottom: 0;
+}
 
-        .avatar {
-            width: 100px;
-            height: 100px;
-            border-radius: 12px;
-            background: white;
-            border: 2px solid #e0e0e0;
-            overflow: hidden;
-            flex-shrink: 0;
-        }
+.key {
+    color: #777;
+}
 
-        .avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            padding: 8px;
-        }
+.value {
+    font-weight: bold;
+    text-align: right;
+    word-break: break-all;
+}
+</style>
 
-        .info {
-            flex: 1;
-        }
-
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid #e0e0e0;
-        }
-
-        .info-row:last-child {
-            border-bottom: none;
-        }
-
-        .label {
-            color: #666;
-            font-weight: 600;
-            font-size: 14px;
-        }
-
-        .value {
-            color: #333;
-            font-weight: 500;
-            word-break: break-all;
-            text-align: right;
-        }
-
-        .nickname {
-            font-size: 20px;
-            font-weight: 700;
-            color: #667eea;
-            margin-bottom: 12px;
-        }
-
-        .error {
-            display: none;
-            background: #fee;
-            border: 2px solid #fcc;
-            color: #c33;
-            padding: 16px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            font-size: 14px;
-        }
-
-        .error.show {
-            display: block;
-            animation: slideIn 0.3s ease-out;
-        }
-
-        .history {
-            margin-top: 30px;
-            padding-top: 30px;
-            border-top: 2px solid #e0e0e0;
-        }
-
-        .history h3 {
-            color: #333;
-            margin-bottom: 15px;
-            font-size: 14px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .history-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .history-item {
-            background: white;
-            border: 1px solid #e0e0e0;
-            padding: 8px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            transition: all 0.2s;
-        }
-
-        .history-item:hover {
-            background: #667eea;
-            color: white;
-            border-color: #667eea;
-        }
-
-        .empty-history {
-            color: #999;
-            font-size: 13px;
-            font-style: italic;
-        }
-    </style>
 </head>
+
 <body>
-    <div class="container">
-        <h1>🔍 Garena Lookup</h1>
-        <p class="subtitle">Busca información de jugadores por ID</p>
 
-        <div class="search-group">
-            <input 
-                type="text" 
-                id="idInput" 
-                placeholder="Ingresa el ID del jugador..."
-                autocomplete="off"
-            >
-            <button onclick="searchPlayer()">Buscar</button>
+<div class="container">
+
+```
+<div class="logo">FREE FIRE</div>
+
+<div class="subtitle">
+    Consulta de jugador
+</div>
+
+<label for="playerId">ID del jugador</label>
+
+<input
+    id="playerId"
+    type="text"
+    placeholder="Introduce el ID"
+    autocomplete="off"
+>
+
+<button id="searchBtn">
+    BUSCAR JUGADOR
+</button>
+
+<div id="status" class="status"></div>
+
+<div id="result" class="result">
+
+    <div class="player">
+
+        <h2 id="nickname">Jugador</h2>
+
+        <div class="row">
+            <span class="key">Login ID</span>
+            <span class="value" id="loginId">-</span>
         </div>
 
-        <div class="error" id="error"></div>
-        <div class="loading" id="loading"><div class="spinner"></div></div>
-        <div class="result" id="result"></div>
-
-        <div class="history">
-            <h3>Búsquedas recientes</h3>
-            <div class="history-list" id="historyList">
-                <span class="empty-history">Sin búsquedas aún</span>
-            </div>
+        <div class="row">
+            <span class="key">Plataforma</span>
+            <span class="value" id="platform">-</span>
         </div>
+
+        <div class="row">
+            <span class="key">App ID</span>
+            <span class="value" id="appId">-</span>
+        </div>
+
+        <div class="row">
+            <span class="key">Garena UID</span>
+            <span class="value" id="garenaUid">-</span>
+        </div>
+
+        <div class="row">
+            <span class="key">Open ID</span>
+            <span class="value" id="openId">-</span>
+        </div>
+
     </div>
 
-    <script>
-        const API_BASE = 'https://pagostore.garena.com/api';
-        let searchHistory = JSON.parse(localStorage.getItem('garenaHistory')) || [];
+</div>
+```
 
-        // Enter key support
-        document.getElementById('idInput').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') searchPlayer();
-        });
+</div>
 
-        function showError(message) {
-            const errorEl = document.getElementById('error');
-            errorEl.textContent = message;
-            errorEl.classList.add('show');
-            document.getElementById('loading').style.display = 'none';
+<script>
+const input = document.getElementById("playerId");
+const button = document.getElementById("searchBtn");
+const status = document.getElementById("status");
+const result = document.getElementById("result");
+
+button.addEventListener("click", buscarJugador);
+
+input.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+        buscarJugador();
+    }
+});
+
+async function buscarJugador() {
+
+    const id = input.value.trim();
+
+    if (!id) {
+        status.textContent = "Introduce un ID de jugador.";
+        result.style.display = "none";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "Buscando jugador...";
+    result.style.display = "none";
+
+    /*
+      IMPORTANTE:
+
+      Esta URL corresponde al endpoint que encontraste:
+
+      https://pagostore.garena.com/api/auth/get_user_info/multi
+
+      No se llama directamente aquí porque PagoStore puede requerir
+      cookies/sesión y políticas CORS.
+
+      Sustituye /api/buscar-jugador por TU backend autorizado.
+    */
+
+    try {
+
+        const respuesta = await fetch(
+            "/api/buscar-jugador?id=" + encodeURIComponent(id)
+        );
+
+        if (!respuesta.ok) {
+            throw new Error("Error HTTP " + respuesta.status);
         }
 
-        function clearError() {
-            document.getElementById('error').classList.remove('show');
+        const data = await respuesta.json();
+
+        if (!data.player_id) {
+            throw new Error("Jugador no encontrado");
         }
 
-        async function searchPlayer() {
-            const id = document.getElementById('idInput').value.trim();
-            
-            if (!id) {
-                showError('Por favor ingresa un ID');
-                return;
-            }
+        mostrarJugador(data.player_id);
 
-            clearError();
-            document.getElementById('loading').style.display = 'block';
-            document.getElementById('result').classList.remove('show');
+    } catch (error) {
 
-            try {
-                // Buscar en auth/get_user_info/multi
-                const response = await fetch(`${API_BASE}/auth/get_user_info/multi`, {
-                    headers: {
-                        'accept': 'application/json'
-                    }
-                });
+        /*
+          Datos de demostración para probar la interfaz.
+          Puedes eliminarlos cuando conectes tu backend.
+        */
 
-                if (!response.ok) {
-                    throw new Error('Error al conectar con la API');
-                }
+        if (id === "344455764") {
 
-                // Nota: Esta es una aproximación. El endpoint real requiere autenticación.
-                // Para producción, necesitarías hacer la búsqueda en tu backend propio.
-                
-                // Por ahora, simularemos con datos de ejemplo o usaremos un endpoint que no requiera auth
-                const mockData = await getMockPlayerData(id);
-                
-                if (mockData) {
-                    displayResult(mockData);
-                    addToHistory(id, mockData.nickname);
-                } else {
-                    showError('No se encontró información para ese ID');
-                }
+            mostrarJugador({
+                id_login: true,
+                login_id: "344455764",
+                platform: 4,
+                garena_uid: null,
+                nickname: "Uriel854256O",
+                open_id: "a6f4c2b00f151f37d8526268524fde89",
+                app_id: 100067,
+                uid: null
+            });
 
-            } catch (error) {
-                showError(`Error: ${error.message}`);
-            } finally {
-                document.getElementById('loading').style.display = 'none';
-            }
+        } else {
+
+            status.textContent =
+                "No se pudo consultar el jugador. " +
+                "Conecta el endpoint autorizado de tu servidor.";
+
         }
 
-        async function getMockPlayerData(id) {
-            // Esta es una función de demostración.
-            // En producción, necesitarías:
-            // 1. Un backend propio que maneje la autenticación con Garena
-            // 2. O usar un endpoint público de Garena que no requiera auth
-            
-            // Por ahora retornamos null para que el usuario vea el error
-            // pero aquí va la estructura de datos esperada:
-            
-            // return {
-            //     login_id: id,
-            //     nickname: 'NombreJugador',
-            //     img_url: 'https://cdn-gop.garenanow.com/gop/app/0000/100/067/icon.png',
-            //     platform: 4,
-            //     open_id: 'abc123'
-            // };
-            
-            return null;
-        }
+    } finally {
 
-        function displayResult(data) {
-            const resultEl = document.getElementById('result');
-            resultEl.innerHTML = `
-                <div class="player-card">
-                    <div class="avatar">
-                        <img src="${data.img_url}" alt="Avatar" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect fill=%22%23e0e0e0%22 width=%22100%22 height=%22100%22/%3E%3Ctext x=%2250%22 y=%2250%22 font-size=%2224%22 fill=%22%23999%22 text-anchor=%22middle%22 dy=%22.3em%22%3E?%3C/text%3E%3C/svg%3E'">
-                    </div>
-                    <div class="info">
-                        <div class="nickname">${escapeHtml(data.nickname || 'Sin nombre')}</div>
-                        <div class="info-row">
-                            <span class="label">ID:</span>
-                            <span class="value">${escapeHtml(data.login_id)}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="label">Plataforma:</span>
-                            <span class="value">${getPlatformName(data.platform)}</span>
-                        </div>
-                        ${data.open_id ? `
-                        <div class="info-row">
-                            <span class="label">Open ID:</span>
-                            <span class="value">${escapeHtml(data.open_id.substring(0, 16))}...</span>
-                        </div>
-                        ` : ''}
-                    </div>
-                </div>
-            `;
-            resultEl.classList.add('show');
-        }
+        button.disabled = false;
 
-        function getPlatformName(platform) {
-            const platforms = {
-                1: 'PC',
-                2: 'Mobile',
-                3: 'Console',
-                4: 'Garena ID',
-                5: 'Facebook'
-            };
-            return platforms[platform] || `Platform ${platform}`;
-        }
+    }
+}
 
-        function escapeHtml(text) {
-            const map = {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            };
-            return text.replace(/[&<>"']/g, m => map[m]);
-        }
+function mostrarJugador(player) {
 
-        function addToHistory(id, nickname) {
-            searchHistory = searchHistory.filter(item => item.id !== id);
-            searchHistory.unshift({ id, nickname, timestamp: Date.now() });
-            searchHistory = searchHistory.slice(0, 10);
-            localStorage.setItem('garenaHistory', JSON.stringify(searchHistory));
-            updateHistoryDisplay();
-        }
+    status.textContent = "Jugador encontrado.";
 
-        function updateHistoryDisplay() {
-            const historyList = document.getElementById('historyList');
-            if (searchHistory.length === 0) {
-                historyList.innerHTML = '<span class="empty-history">Sin búsquedas aún</span>';
-                return;
-            }
-            historyList.innerHTML = searchHistory.map(item => `
-                <div class="history-item" onclick="document.getElementById('idInput').value = '${escapeHtml(item.id)}'; searchPlayer();">
-                    ${escapeHtml(item.nickname || item.id)}
-                </div>
-            `).join('');
-        }
+    document.getElementById("nickname").textContent =
+        player.nickname || "Sin nombre";
 
-        // Cargar historial al iniciar
-        updateHistoryDisplay();
-    </script>
+    document.getElementById("loginId").textContent =
+        player.login_id ?? "-";
+
+    document.getElementById("platform").textContent =
+        player.platform ?? "-";
+
+    document.getElementById("appId").textContent =
+        player.app_id ?? "-";
+
+    document.getElementById("garenaUid").textContent =
+        player.garena_uid ?? "null";
+
+    document.getElementById("openId").textContent =
+        player.open_id ?? "-";
+
+    result.style.display = "block";
+}
+</script>
+
 </body>
 </html>

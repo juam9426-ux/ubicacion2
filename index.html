@@ -1,14 +1,496 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Free Fire Centralized API — SiamBhau</title>
-    <meta name="description" content="Free Fire Centralized REST API — 29 endpoints across 14 groups. Player Info, JWT Generator, Ban Check, Guild Tools, Friends, Outfits, Craftlands and more." />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Free Fire Player Info</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #101114;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    width: 95%;
+    max-width: 500px;
+    background: #1b1d22;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 10px 35px rgba(0,0,0,.5);
+}
+
+h1 {
+    text-align: center;
+    margin: 0;
+}
+
+.subtitle {
+    text-align: center;
+    color: #999;
+    margin: 8px 0 25px;
+}
+
+label {
+    display: block;
+    margin-top: 12px;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: #ccc;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #383b43;
+    border-radius: 8px;
+    background: #111318;
+    color: white;
+    font-size: 15px;
+    outline: none;
+}
+
+input:focus,
+select:focus {
+    border-color: #ff6b00;
+}
+
+button {
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #ff6b00;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #e85f00;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+#estado {
+    text-align: center;
+    margin-top: 15px;
+    color: #aaa;
+}
+
+#resultado {
+    display: none;
+    margin-top: 20px;
+    background: #111318;
+    border-radius: 12px;
+    padding: 17px;
+}
+
+.nombre {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 10px 0;
+    border-bottom: 1px solid #292c33;
+}
+
+.fila:last-child {
+    border-bottom: none;
+}
+
+.valor {
+    font-weight: bold;
+    text-align: right;
+    word-break: break-word;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+```
+<h1>FREE FIRE</h1>
+
+<div class="subtitle">
+    Información del jugador
+</div>
+
+<label>ID del jugador</label>
+
+<input
+    id="playerUid"
+    type="text"
+    placeholder="Introduce cualquier UID"
+    autocomplete="off"
+>
+
+<label>Región</label>
+
+<select id="region">
+    <option value="SAC">SAC</option>
+    <option value="BR">BR</option>
+    <option value="US">US</option>
+    <option value="NA">NA</option>
+    <option value="IND">IND</option>
+    <option value="BD">BD</option>
+    <option value="SG">SG</option>
+    <option value="ID">ID</option>
+    <option value="TH">TH</option>
+    <option value="VN">VN</option>
+    <option value="EUROPE">EUROPE</option>
+</select>
+
+<label>User UID</label>
+
+<input
+    id="useruid"
+    type="text"
+    placeholder="Tu useruid"
+    autocomplete="off"
+>
+
+<label>API Key</label>
+
+<input
+    id="apiKey"
+    type="password"
+    placeholder="Tu API key"
+    autocomplete="off"
+>
+
+<button id="buscar">
+    BUSCAR JUGADOR
+</button>
+
+<div id="estado"></div>
+
+<div id="resultado">
+
+    <div class="nombre" id="nickname">
+        -
+    </div>
+
+    <div class="fila">
+        <span>UID</span>
+        <span class="valor" id="accountId">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Nivel</span>
+        <span class="valor" id="level">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Experiencia</span>
+        <span class="valor" id="exp">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Likes</span>
+        <span class="valor" id="likes">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Región</span>
+        <span class="valor" id="playerRegion">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Rango</span>
+        <span class="valor" id="rank">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Puntos de rango</span>
+        <span class="valor" id="rankingPoints">-</span>
+    </div>
+
+</div>
+```
+
+</div>
+
+<script>
+
+/*
+=====================================================
+API DEL DOCUMENTO
+=====================================================
+*/
+
+const API_URL =
+    "https://proapis.hlgamingofficial.com/main/games/freefire/account/api";
+
+
+document
+    .getElementById("buscar")
+    .addEventListener("click", buscarJugador);
+
+
+document
+    .getElementById("playerUid")
+    .addEventListener("keydown", function(event) {
+
+        if (event.key === "Enter") {
+            buscarJugador();
+        }
+
+    });
+
+
+async function buscarJugador() {
+
+    const playerUid =
+        document.getElementById("playerUid").value.trim();
+
+    const region =
+        document.getElementById("region").value;
+
+    const useruid =
+        document.getElementById("useruid").value.trim();
+
+    const api =
+        document.getElementById("apiKey").value.trim();
+
+
+    if (!playerUid) {
+
+        mostrarEstado(
+            "Introduce el UID del jugador."
+        );
+
+        return;
+    }
+
+
+    if (!useruid || !api) {
+
+        mostrarEstado(
+            "Introduce tu useruid y API key."
+        );
+
+        return;
+    }
+
+
+    const boton =
+        document.getElementById("buscar");
+
+
+    boton.disabled = true;
+
+    document.getElementById("resultado")
+        .style.display = "none";
+
+
+    mostrarEstado(
+        "Buscando jugador..."
+    );
+
+
+    try {
+
+        const parametros =
+            new URLSearchParams({
+
+                sectionName: "AccountInfo",
+
+                PlayerUid: playerUid,
+
+                region: region,
+
+                useruid: useruid,
+
+                api: api
+
+            });
+
+
+        const url =
+            API_URL + "?" + parametros.toString();
+
+
+        const respuesta =
+            await fetch(url);
+
+
+        if (!respuesta.ok) {
+
+            throw new Error(
+                "HTTP " + respuesta.status
+            );
+
+        }
+
+
+        const datos =
+            await respuesta.json();
+
+
+        console.log(
+            "Respuesta completa de la API:",
+            datos
+        );
+
+
+        /*
+        La respuesta puede variar según
+        la versión de la API.
+
+        Buscamos automáticamente dónde
+        están los datos de la cuenta.
+        */
+
+        const jugador =
+            datos.result ||
+            datos.basicInfo ||
+            datos.data ||
+            datos;
+
+
+        if (!jugador ||
+            typeof jugador !== "object") {
+
+            throw new Error(
+                "La API no devolvió información del jugador."
+            );
+
+        }
+
+
+        mostrarDatos(jugador, playerUid, region);
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        mostrarEstado(
+            "No se pudo obtener la información: " +
+            error.message
+        );
+
+    } finally {
+
+        boton.disabled = false;
+
+    }
+
+}
+
+
+function mostrarDatos(
+    jugador,
+    uid,
+    region
+) {
+
+    document.getElementById("nickname")
+        .textContent =
+        jugador.nickname ||
+        jugador.Nickname ||
+        jugador.PlayerName ||
+        "-";
+
+
+    document.getElementById("accountId")
+        .textContent =
+        jugador.accountId ||
+        jugador.AccountId ||
+        uid;
+
+
+    document.getElementById("level")
+        .textContent =
+        jugador.level ||
+        jugador.Level ||
+        "-";
+
+
+    document.getElementById("exp")
+        .textContent =
+        jugador.exp ||
+        jugador.Exp ||
+        "-";
+
+
+    document.getElementById("likes")
+        .textContent =
+        jugador.liked ||
+        jugador.Likes ||
+        jugador.like ||
+        "-";
+
+
+    document.getElementById("playerRegion")
+        .textContent =
+        jugador.region ||
+        jugador.Region ||
+        region;
+
+
+    document.getElementById("rank")
+        .textContent =
+        jugador.rank ||
+        jugador.Rank ||
+        "-";
+
+
+    document.getElementById("rankingPoints")
+        .textContent =
+        jugador.rankingPoints ||
+        jugador.RankingPoints ||
+        jugador.rankPoints ||
+        "-";
+
+
+    document.getElementById("resultado")
+        .style.display = "block";
+
+
+    mostrarEstado(
+        "Jugador encontrado."
+    );
+
+}
+
+
+function mostrarEstado(texto) {
+
+    document.getElementById("estado")
+        .textContent = texto;
+
+}
+
+</script>
+
+</body>
 </html>

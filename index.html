@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Free Fire - Buscar jugador</title>
+<title>Free Fire Player Info</title>
 
 <style>
 * {
@@ -14,88 +14,99 @@
 body {
     margin: 0;
     min-height: 100vh;
+    background: #101114;
+    color: white;
+    font-family: Arial, sans-serif;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: #f1f2f5;
-    font-family: Arial, sans-serif;
 }
 
-.box {
+.container {
     width: 95%;
-    max-width: 450px;
-    background: white;
+    max-width: 500px;
+    background: #1b1d22;
     padding: 25px;
-    border-radius: 15px;
-    box-shadow: 0 8px 30px rgba(0,0,0,.15);
+    border-radius: 16px;
+    box-shadow: 0 10px 35px rgba(0,0,0,.45);
 }
 
 h1 {
     text-align: center;
-    margin-bottom: 5px;
+    margin: 0;
 }
 
-.sub {
+.descripcion {
     text-align: center;
-    color: #777;
-    margin-bottom: 25px;
+    color: #aaa;
+    margin: 8px 0 25px;
 }
 
-input {
+input, select {
     width: 100%;
     padding: 14px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
+    margin-top: 8px;
+    margin-bottom: 14px;
+    border: 1px solid #383b43;
+    border-radius: 9px;
+    background: #111318;
+    color: white;
     font-size: 16px;
 }
 
 button {
     width: 100%;
-    margin-top: 12px;
     padding: 14px;
-    border: 0;
-    border-radius: 8px;
+    border: none;
+    border-radius: 9px;
     background: #ff6b00;
     color: white;
-    font-weight: bold;
     font-size: 16px;
+    font-weight: bold;
     cursor: pointer;
 }
 
 button:disabled {
-    opacity: .6;
+    opacity: .5;
 }
 
 #estado {
     text-align: center;
     margin-top: 15px;
-    color: #777;
+    color: #aaa;
 }
 
 #resultado {
     display: none;
     margin-top: 20px;
-    background: #f7f7f7;
-    padding: 15px;
-    border-radius: 10px;
+    background: #111318;
+    padding: 17px;
+    border-radius: 12px;
+}
+
+.nombre {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 15px;
 }
 
 .fila {
     display: flex;
     justify-content: space-between;
-    gap: 10px;
+    gap: 15px;
     padding: 10px 0;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid #292c33;
 }
 
 .fila:last-child {
-    border-bottom: 0;
+    border-bottom: none;
 }
 
 .valor {
     font-weight: bold;
     text-align: right;
-    word-break: break-all;
+    word-break: break-word;
 }
 </style>
 
@@ -103,53 +114,88 @@ button:disabled {
 
 <body>
 
-<div class="box">
+<div class="container">
 
 ```
 <h1>FREE FIRE</h1>
 
-<div class="sub">
-    Buscar información del jugador
+<div class="descripcion">
+    Información del jugador
 </div>
 
+<label>ID del jugador</label>
+
 <input
-    id="idJugador"
+    id="uid"
     type="text"
-    placeholder="Escribe cualquier ID"
+    placeholder="Ejemplo: 2579249340"
     autocomplete="off"
 >
 
+<label>Región</label>
+
+<select id="region">
+    <option value="SAC">SAC - Sudamérica</option>
+    <option value="BR">BR - Brasil</option>
+    <option value="US">US - Estados Unidos</option>
+    <option value="NA">NA - Norteamérica</option>
+    <option value="IND">IND - India</option>
+    <option value="BD">BD - Bangladesh</option>
+    <option value="SG">SG - Singapur</option>
+    <option value="ID">ID - Indonesia</option>
+    <option value="TH">TH - Tailandia</option>
+    <option value="VN">VN - Vietnam</option>
+    <option value="EUROPE">EUROPE - Europa</option>
+</select>
+
+<label>API Key</label>
+
+<input
+    id="key"
+    type="password"
+    placeholder="Introduce tu API Key"
+>
+
 <button id="buscar">
-    BUSCAR
+    BUSCAR JUGADOR
 </button>
 
 <div id="estado"></div>
 
 <div id="resultado">
 
-    <div class="fila">
-        <span>Nickname</span>
-        <span class="valor" id="nickname">-</span>
-    </div>
-
-    <div class="fila">
-        <span>Login ID</span>
-        <span class="valor" id="login">-</span>
-    </div>
-
-    <div class="fila">
-        <span>Plataforma</span>
-        <span class="valor" id="plataforma">-</span>
-    </div>
-
-    <div class="fila">
-        <span>App ID</span>
-        <span class="valor" id="app">-</span>
+    <div class="nombre" id="nickname">
+        -
     </div>
 
     <div class="fila">
         <span>UID</span>
-        <span class="valor" id="uid">-</span>
+        <span class="valor" id="accountId">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Región</span>
+        <span class="valor" id="regionResultado">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Nivel</span>
+        <span class="valor" id="level">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Experiencia</span>
+        <span class="valor" id="exp">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Likes</span>
+        <span class="valor" id="likes">-</span>
+    </div>
+
+    <div class="fila">
+        <span>Rango</span>
+        <span class="valor" id="rank">-</span>
     </div>
 
 </div>
@@ -159,154 +205,127 @@ button:disabled {
 
 <script>
 
-/*
-====================================================
-PON AQUÍ TU API AUTORIZADA
-====================================================
+const API =
+    "http://siambhau69.eu.cc/freefireinfo/bhau";
 
-Ejemplo:
+const boton =
+    document.getElementById("buscar");
 
-https://tu-api.com/player?uid=344455764
+const estado =
+    document.getElementById("estado");
 
-El código añadirá automáticamente el ID que
-escriba el usuario.
-*/
-
-const API_URL = "https://TU-API.com/player?uid=";
+const resultado =
+    document.getElementById("resultado");
 
 
-const input = document.getElementById("idJugador");
-const boton = document.getElementById("buscar");
-const estado = document.getElementById("estado");
-const resultado = document.getElementById("resultado");
+boton.addEventListener("click", buscarJugador);
 
 
-boton.addEventListener("click", buscar);
+async function buscarJugador() {
+
+    const uid =
+        document.getElementById("uid").value.trim();
+
+    const region =
+        document.getElementById("region").value;
+
+    const key =
+        document.getElementById("key").value.trim();
 
 
-input.addEventListener("keydown", function(event) {
-
-    if (event.key === "Enter") {
-        buscar();
+    if (!uid) {
+        estado.textContent =
+            "Escribe el ID del jugador.";
+        return;
     }
 
-});
 
-
-async function buscar() {
-
-    const id = input.value.trim();
-
-    if (!id) {
-
+    if (!key) {
         estado.textContent =
-            "Escribe un ID de jugador.";
-
-        resultado.style.display = "none";
-
+            "Introduce tu API Key.";
         return;
     }
 
 
     boton.disabled = true;
 
+    resultado.style.display = "none";
+
     estado.textContent =
         "Buscando jugador...";
-
-    resultado.style.display = "none";
 
 
     try {
 
-        /*
-        AQUÍ SE USA EL ID QUE EL USUARIO ESCRIBIÓ.
-
-        No existe ningún ID fijo.
-        */
-
         const url =
-            API_URL + encodeURIComponent(id);
+            API +
+            "?uid=" + encodeURIComponent(uid) +
+            "&region=" + encodeURIComponent(region) +
+            "&key=" + encodeURIComponent(key);
 
 
         const respuesta =
             await fetch(url);
 
 
-        if (!respuesta.ok) {
-
-            throw new Error(
-                "HTTP " + respuesta.status
-            );
-
-        }
-
-
         const datos =
             await respuesta.json();
 
 
-        /*
-        Acepta respuestas con:
-
-        {
-            player_id: {
-                nickname: "...",
-                login_id: "...",
-                platform: 4,
-                app_id: 100067,
-                uid: "..."
-            }
-        }
-
-        o directamente:
-
-        {
-            nickname: "...",
-            login_id: "...",
-            platform: 4
-        }
-        */
-
-        const jugador =
-            datos.player_id || datos;
-
-
-        if (!jugador.nickname &&
-            !jugador.login_id &&
-            !jugador.uid) {
+        if (!respuesta.ok || datos.error) {
 
             throw new Error(
-                "Jugador no encontrado"
+                datos.error ||
+                "Error HTTP " + respuesta.status
             );
 
         }
 
 
+        /*
+         * La API devuelve los datos dentro
+         * de basicInfo.
+         */
+
+        const info =
+            datos.basicInfo || datos;
+
+
         document.getElementById("nickname")
             .textContent =
-            jugador.nickname ?? "-";
+            info.nickname ?? "-";
 
 
-        document.getElementById("login")
+        document.getElementById("accountId")
             .textContent =
-            jugador.login_id ?? "-";
+            info.accountId ??
+            uid;
 
 
-        document.getElementById("plataforma")
+        document.getElementById("regionResultado")
             .textContent =
-            jugador.platform ?? "-";
+            info.region ??
+            region;
 
 
-        document.getElementById("app")
+        document.getElementById("level")
             .textContent =
-            jugador.app_id ?? "-";
+            info.level ?? "-";
 
 
-        document.getElementById("uid")
+        document.getElementById("exp")
             .textContent =
-            jugador.uid ??
-            jugador.garena_uid ??
-            "-";
+            info.exp ?? "-";
+
+
+        document.getElementById("likes")
+            .textContent =
+            info.liked ?? "-";
+
+
+        document.getElementById("rank")
+            .textContent =
+            info.rank ?? "-";
 
 
         resultado.style.display =
@@ -316,16 +335,16 @@ async function buscar() {
         estado.textContent =
             "Jugador encontrado.";
 
+    }
 
-    } catch (error) {
+    catch (error) {
 
         estado.textContent =
-            "No se pudo encontrar el jugador.";
+            "Error: " + error.message;
 
+    }
 
-        console.error(error);
-
-    } finally {
+    finally {
 
         boton.disabled = false;
 
